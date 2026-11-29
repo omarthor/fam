@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Installed ONCE by hand at /home/fam/bin/fam-deploy (outside the repo).
+# The GitHub Actions key is forced to run only this file.
+# It pulls the latest main, then hands over to the repo's scripts/deploy.sh.
+set -eo pipefail
+
+exec 9>"$HOME/.fam-deploy.lock"
+flock -n 9 || { echo "Another deploy is running." >&2; exit 1; }
+
+# nvm only loads in interactive shells; load it explicitly.
+export NVM_DIR="$HOME/.nvm"
+. "$NVM_DIR/nvm.sh"
+
+cd "$HOME/fam"
+
+if [ -n "$(git status --porcelain)" ]; then
+  echo "Working tree is not clean; refusing to deploy. Run 'git status' as fam." >&2
+  exit 1
+fi
+
+git fetch --quiet origin main
+git merge --ff-only origin/main
+
+bash scripts/deploy.sh 2>&1 | tee -a "$HOME/logs/deploy.log"

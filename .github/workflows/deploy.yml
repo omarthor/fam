@@ -1,0 +1,83 @@
+# Deploys fam (fam.blackrabbit.no) and nothing else.
+# Tests and a trial build run on the GitHub runner first, so a broken
+# commit never reaches the server. The server step SSHes in as `fam`
+# (never root); the actions key is locked in authorized_keys to run only
+# /home/fam/bin/fam-deploy, so the command sent here is ignored anyway.
+name: Deploy fam
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: fam-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Check that deploy secrets exist
+        id: check
+        env:
+          FAM_SSH_HOST: ${{ secrets.FAM_SSH_HOST }}
+        run: |
+          if [ -z "$FAM_SSH_HOST" ]; then
+            echo "::notice::FAM_SSH_* secrets are not set yet; skipping deploy (see docs/PLAN.md step 15)."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up SSH key and pin the server's host key
+        if: steps.check.outputs.skip != 'true'
+        env:
+          FAM_SSH_HOST: ${{ secrets.FAM_SSH_HOST }}
+          FAM_SSH_KEY: ${{ secrets.FAM_SSH_KEY }}
+          FAM_SSH_FINGERPRINT: ${{ secrets.FAM_SSH_FINGERPRINT }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$FAM_SSH_KEY" > ~/.ssh/fam_actions
+          chmod 600 ~/.ssh/fam_actions
+          ssh-keyscan -t ed25519 "$FAM_SSH_HOST" > /tmp/fam_hostkey 2>/dev/null
+          actual="$(ssh-keygen -lf /tmp/fam_hostkey | awk '{print $2}')"
+          # The secret may hold the whole `ssh-keygen -lf` line; keep only SHA256:...
+          expected="$(printf '%s' "$FAM_SSH_FINGERPRINT" | grep -o 'SHA256:[A-Za-z0-9+/=]*')"
+          if [ -z "$expected" ] || [ "$actual" != "$expected" ]; then
+            echo "Host key fingerprint mismatch: refusing to deploy." >&2
+            exit 1
+          fi
+          cat /tmp/fam_hostkey >> ~/.ssh/known_hosts
+
+      - name: Deploy on server
+        if: steps.check.outputs.skip != 'true'
+        env:
+          FAM_SSH_HOST: ${{ secrets.FAM_SSH_HOST }}
+        run: |
+          ssh -i ~/.ssh/fam_actions -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o ConnectTimeout=20 "fam@${FAM_SSH_HOST}" deploy
+
+      - name: Check the public URL
+        if: steps.check.outputs.skip != 'true'
+        run: curl -fsS --retry 6 --retry-delay 5 --retry-all-errors https://fam.blackrabbit.no/api/health
+
+      - name: Remove key from runner
+        if: always()
+        run: rm -f ~/.ssh/fam_actions

@@ -1,0 +1,6 @@
+
+# fam (family meal planner) -> 127.0.0.1:3003, user fam. Added by append only.
+fam.blackrabbit.no {
+	encode gzip
+	reverse_proxy 127.0.0.1:3003
+}
