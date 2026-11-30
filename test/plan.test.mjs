@@ -202,3 +202,53 @@ test('admin gives a member a login and resets the password', async () => {
   assert.ok(!canEditRecipe({ id: 2, role: 'member' }, 1));
   assert.ok(!canEditRecipe({ id: 2, role: 'member' }, null));
 });
+
+test('voting a dinner out, replacing it, and locking the week', async () => {
+  const { vote, lockWeek, unlockWeek, getLock, isVotedOut } = await import('../lib/plan.mjs');
+  const db = fresh();
+  const [o, r, e] = ['Omar', 'Rakel', 'Emilia'].map((n, i) =>
+    Number(createUser(db, { email: `${i}@example.com`, name: n, password: 'longenough1' })));
+  for (const n of ['Omar', 'Rakel', 'Emilia']) addMember(db, { name: n });
+  const fisk = createRecipe(db, { title: 'Fiskegrateng', servings: '4', ingredientsText: '600 g torsk' });
+  const taco = createRecipe(db, { title: 'Taco', servings: '4', ingredientsText: '400 g kjøttdeig' });
+  const day = '2026-12-01';
+  setDinner(db, day, fisk, o);
+  assert.throws(() => vote(db, '2026-12-02', o, 1), /ingen middag/);
+
+  assert.ok(!isVotedOut(0, 1));
+  assert.ok(!isVotedOut(2, 2));
+  assert.ok(isVotedOut(1, 2));
+
+  vote(db, day, e, -1);
+  let d = getWeek(db, '2026-11-30', e)[1];
+  assert.deepEqual([d.dislikedBy, d.myVote, d.votedOut], [['Emilia'], -1, false]);
+  vote(db, day, r, -1);
+  vote(db, day, o, 1);
+  d = getWeek(db, '2026-11-30', o)[1];
+  assert.equal(d.myVote, 1);
+  assert.ok(d.votedOut, '2 dislikes beat 1 like');
+  assert.equal(planItems(db, '2026-11-30').length, 0, 'a voted-out dinner leaves the shopping list');
+
+  vote(db, day, r, 0); // Rakel takes her vote back
+  assert.ok(!getWeek(db, '2026-11-30')[1].votedOut);
+  vote(db, day, r, -1);
+  assert.throws(() => vote(db, day, r, 5));
+
+  // Replacing the dinner starts it at zero votes.
+  setDinner(db, day, taco, o);
+  d = getWeek(db, '2026-11-30', r)[1];
+  assert.deepEqual([d.likedBy, d.dislikedBy, d.myVote, d.votedOut], [[], [], 0, false]);
+  assert.equal(planItems(db, '2026-11-30')[0].name, 'Kjøttdeig');
+
+  // Lock: no dinner changes or votes; presence and guests still work.
+  lockWeek(db, '2026-12-03', o); // any day in the week locks that week
+  assert.equal(getLock(db, '2026-11-30').lockedBy, 'Omar');
+  assert.equal(getLock(db, '2026-12-07'), null);
+  assert.throws(() => setDinner(db, day, fisk, o), /låst/);
+  assert.throws(() => vote(db, day, e, -1), /låst/);
+  setGuests(db, day, 1);
+  setDinner(db, '2026-12-07', fisk, o); // next week is open
+  unlockWeek(db, '2026-11-30');
+  vote(db, day, e, -1);
+  assert.equal(getWeek(db, '2026-11-30')[1].dislikedBy.length, 1);
+});

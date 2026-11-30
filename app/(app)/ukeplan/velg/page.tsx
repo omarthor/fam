@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/session';
-import { listRecipes } from '@/lib/data';
+import { listRecipes, getLock, getWeek } from '@/lib/data';
 import { isDate, weekStart, shortDate, DAY_NAMES } from '@/lib/plan.mjs';
 import { chooseDinner } from '../actions';
 
@@ -12,6 +12,8 @@ export default async function ChooseDinnerPage({ searchParams }: { searchParams:
   const sp = await searchParams;
   const date = sp.dato ?? '';
   if (!isDate(date)) notFound();
+  if (getLock(date)) redirect(`/ukeplan?uke=${weekStart(date)}`);
+  const inWeek = new Set(getWeek(weekStart(date)).map((d) => d.recipe?.id).filter(Boolean));
   const q = (sp.q ?? '').trim();
   const recipes = listRecipes({ q, tags: q ? [] : ['middag'] });
   const fallback = !q && recipes.length === 0 ? listRecipes({}) : [];
@@ -48,7 +50,10 @@ export default async function ChooseDinnerPage({ searchParams }: { searchParams:
                   )}
                   <span className="recipe-card-body">
                     <strong>{r.title}</strong>
-                    <span className="muted small">{r.prepMinutes ? `${r.prepMinutes} min · ` : ''}{r.tags.join(' · ')}</span>
+                    <span className="muted small">
+                      {inWeek.has(r.id) && <span className="badge">Allerede denne uka</span>}
+                      {r.prepMinutes ? `${r.prepMinutes} min · ` : ''}{r.tags.join(' · ')}
+                    </span>
                   </span>
                 </button>
               </form>

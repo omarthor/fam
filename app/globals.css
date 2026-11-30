@@ -198,3 +198,19 @@ main.app { max-width: 40rem; padding: 0.75rem 1rem calc(var(--nav-h) + 2rem + en
 .login-form summary { color: var(--accent); cursor: pointer; font-size: 0.9rem; }
 .login-form form { margin-top: 0.25rem; }
 .ok { color: var(--accent); margin-top: 0.75rem; }
+
+/* Votes and lock */
+.votes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin-top: 0.6rem; }
+.vote { width: auto; min-width: 3.2rem; margin: 0; padding: 0.35rem 0.7rem; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--card); color: var(--fg); font-size: 0.95rem; font-weight: 600; }
+.vote.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.vote.on.down { background: transparent; border-color: var(--danger); color: var(--danger); }
+.vote-names { flex-basis: 100%; }
+.day.voted-out { border-color: var(--danger); }
+.day.voted-out .dinner-link strong { text-decoration: line-through; color: var(--muted); }
+.badge-out { display: block; width: fit-content; margin-top: 0.2rem; background: transparent; border: 1px solid var(--danger); color: var(--danger); }
+.pick-dinner { margin-top: 0.6rem; }
+.lock-banner p { margin: 0; }
+.lock-form { margin: 1rem 0; }
+.lock-form button { margin-top: 0; }
+.lock-form p { margin: 0.4rem 0 0; text-align: center; }

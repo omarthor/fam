@@ -84,3 +84,24 @@ export async function resetPassword(memberId: number, _prev: LoginFormState, fd:
   }
   return { error: null, ok: 'Nytt passord er satt. Personen er logget ut overalt.' };
 }
+
+export async function castVote(date: string, value: number) {
+  const user = await requireUser();
+  try { plan.vote(getDb(), date, user.id, value); } catch (err) { fail(err); }
+  revalidatePath('/ukeplan');
+  revalidatePath('/handleliste');
+}
+
+export async function lockWeek(week: string) {
+  const user = await requireUser();
+  plan.lockWeek(getDb(), week, user.id);
+  revalidatePath('/ukeplan');
+  revalidatePath('/handleliste');
+}
+
+export async function unlockWeek(week: string) {
+  await requireAdmin();
+  plan.unlockWeek(getDb(), week);
+  revalidatePath('/ukeplan');
+  revalidatePath('/handleliste');
+}

@@ -1,16 +1,19 @@
 import Link from 'next/link';
 import { requireUser } from '@/lib/session';
-import { getWeek, listMembers } from '@/lib/data';
+import { getWeek, getLock, listMembers } from '@/lib/data';
 import { resolveWeek, todayOslo, shortDate } from '@/lib/plan.mjs';
 import WeekNav from '@/components/WeekNav';
-import { togglePresence, changeGuests, chooseDinner } from './actions';
+import { togglePresence, changeGuests, chooseDinner, castVote, lockWeek, unlockWeek } from './actions';
+import type { PlanDay } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
 export default async function PlanPage({ searchParams }: { searchParams: Promise<{ uke?: string }> }) {
-  await requireUser();
+  const user = await requireUser();
   const week = resolveWeek((await searchParams).uke);
-  const days = getWeek(week);
+  const days = getWeek(week, user.id);
+  const lock = getLock(week);
+  const votedOut = days.filter((d) => d.votedOut).length;
   const today = todayOslo();
   const noMembers = listMembers().length === 0;
   const planned = days.filter((d) => d.recipe).length;
@@ -30,10 +33,26 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
         </div>
       )}
 
-      <p className="muted small">{planned} av 7 middager valgt. Trykk på navnene for å endre hvem som er hjemme.</p>
+      {lock ? (
+        <div className="card lock-banner">
+          <p><strong>🔒 Uka er låst.</strong> {lock.lockedBy ?? 'Noen'} markerte at det er handlet. Middagene står, men dere kan fortsatt endre hvem som er hjemme.</p>
+          {user.role === 'admin' && (
+            <form action={unlockWeek.bind(null, week)}>
+              <button type="submit" className="link-button">Lås opp uka</button>
+            </form>
+          )}
+        </div>
+      ) : (
+        <p className="muted small">
+          {planned} av 7 middager valgt. Trykk på navnene for å endre hvem som er hjemme. 👎 fra minst to, og flere 👎 enn 👍, stemmer en middag ut.
+        </p>
+      )}
+      {votedOut > 0 && !lock && (
+        <p className="error">{votedOut === 1 ? 'Én middag er stemt ut' : `${votedOut} middager er stemt ut`}. Velg en ny, ellers kommer den ikke på handlelisten.</p>
+      )}
 
       {days.map((d) => (
-        <section key={d.date} id={d.date} className={d.date === today ? 'card day today' : 'card day'}>
+        <section key={d.date} id={d.date} className={['card day', d.date === today && 'today', d.votedOut && 'voted-out'].filter(Boolean).join(' ')}>
           <div className="day-head">
             <div>
               <strong>{d.dayName}</strong> <span className="muted small">{shortDate(d.date)}</span>
@@ -45,23 +64,36 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
           </div>
 
           {d.recipe ? (
-            <div className="dinner">
-              <Link href={`/oppskrifter/${d.recipe.id}`} className="dinner-link">
-                {d.recipe.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={`/api/images/${d.recipe.image}`} alt="" loading="lazy" />
-                ) : (
-                  <div className="thumb-placeholder" aria-hidden="true">{d.recipe.title.charAt(0).toUpperCase()}</div>
+            <>
+              <div className="dinner">
+                <Link href={`/oppskrifter/${d.recipe.id}`} className="dinner-link">
+                  {d.recipe.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={`/api/images/${d.recipe.image}`} alt="" loading="lazy" />
+                  ) : (
+                    <div className="thumb-placeholder" aria-hidden="true">{d.recipe.title.charAt(0).toUpperCase()}</div>
+                  )}
+                  <span>
+                    <strong>{d.recipe.title}</strong>
+                    {d.votedOut && <span className="badge badge-out">Stemt ut</span>}
+                  </span>
+                </Link>
+                {!lock && (
+                  <div className="dinner-actions">
+                    <Link href={`/ukeplan/velg?dato=${d.date}`} className="link-button">Bytt</Link>
+                    <form action={chooseDinner.bind(null, d.date, null)}>
+                      <button type="submit" className="link-button">Fjern</button>
+                    </form>
+                  </div>
                 )}
-                <strong>{d.recipe.title}</strong>
-              </Link>
-              <div className="dinner-actions">
-                <Link href={`/ukeplan/velg?dato=${d.date}`} className="link-button">Bytt</Link>
-                <form action={chooseDinner.bind(null, d.date, null)}>
-                  <button type="submit" className="link-button">Fjern</button>
-                </form>
               </div>
-            </div>
+              <Votes d={d} locked={!!lock} />
+              {d.votedOut && !lock && (
+                <Link href={`/ukeplan/velg?dato=${d.date}`} className="button button-quiet pick-dinner">Velg ny middag</Link>
+              )}
+            </>
+          ) : lock ? (
+            <p className="muted small">Ingen middag planlagt.</p>
           ) : (
             <Link href={`/ukeplan/velg?dato=${d.date}`} className="button button-quiet pick-dinner">+ Velg middag</Link>
           )}
@@ -88,7 +120,40 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
         </section>
       ))}
 
+      {!lock && planned > 0 && (
+        <form action={lockWeek.bind(null, week)} className="lock-form">
+          <button type="submit" className="button-quiet">🔒 Handlet – lås uka</button>
+          <p className="muted small">Når det er handlet, låses middagene så ingen stemmer dem ut etterpå.</p>
+        </form>
+      )}
+
       <p className="muted small center"><Link href="/ukeplan/familie">Familien og hvem som bor hjemme</Link></p>
     </>
+  );
+}
+
+function Votes({ d, locked }: { d: PlanDay; locked: boolean }) {
+  const names = [
+    d.likedBy.length ? `👍 ${d.likedBy.join(', ')}` : '',
+    d.dislikedBy.length ? `👎 ${d.dislikedBy.join(', ')}` : '',
+  ].filter(Boolean).join('  ·  ');
+  return (
+    <div className="votes">
+      {!locked && (
+        <>
+          <form action={castVote.bind(null, d.date, d.myVote === 1 ? 0 : 1)}>
+            <button type="submit" className={d.myVote === 1 ? 'vote on' : 'vote'} aria-pressed={d.myVote === 1} aria-label="Liker">
+              👍 {d.likedBy.length || ''}
+            </button>
+          </form>
+          <form action={castVote.bind(null, d.date, d.myVote === -1 ? 0 : -1)}>
+            <button type="submit" className={d.myVote === -1 ? 'vote on down' : 'vote'} aria-pressed={d.myVote === -1} aria-label="Liker ikke">
+              👎 {d.dislikedBy.length || ''}
+            </button>
+          </form>
+        </>
+      )}
+      {names && <span className="muted small vote-names">{names}</span>}
+    </div>
   );
 }

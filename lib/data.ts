@@ -3,7 +3,7 @@ import { getDb } from './db.mjs';
 import * as recipes from './recipes.mjs';
 import * as plan from './plan.mjs';
 import * as shopping from './shopping.mjs';
-import type { Recipe, RecipeSummary, TagCount, Member, PlanDay, PlanItem, OwnItem, Staple } from './types';
+import type { Recipe, RecipeSummary, TagCount, Member, PlanDay, PlanItem, OwnItem, Staple, WeekLock } from './types';
 
 export function getRecipe(id: number): Recipe | null {
   if (!Number.isInteger(id) || id < 1) return null;
@@ -28,8 +28,12 @@ export function listMembers(includeInactive = false): Member[] {
   return plan.listMembers(getDb(), { includeInactive }) as unknown as Member[];
 }
 
-export function getWeek(start: string): PlanDay[] {
-  return plan.getWeek(getDb(), start) as unknown as PlanDay[];
+export function getWeek(start: string, userId: number | null = null): PlanDay[] {
+  return plan.getWeek(getDb(), start, userId) as unknown as PlanDay[];
+}
+
+export function getLock(week: string): WeekLock | null {
+  return plan.getLock(getDb(), week) as WeekLock | null;
 }
 
 export function planItems(week: string): PlanItem[] {
