@@ -280,7 +280,7 @@ main.app { max-width: 40rem; padding: 0.75rem 1rem calc(var(--nav-h) + 2rem + en
 /* Phones: no sideways scrolling, long Norwegian words wrap, and everything you tap is at least
    44 px tall (Apple and Android guidance). Desktop with a mouse keeps the compact sizes. */
 html { -webkit-text-size-adjust: 100%; }
-h1, h2, h3, p, li, .card, .recipe-card, .chip { overflow-wrap: break-word; hyphens: auto; }
+h1, h2, h3, p, li, .card, .recipe-card, .chip { overflow-wrap: break-word; }
 h1, h2, h3 { overflow-wrap: anywhere; }
 input, select, textarea { min-width: 0; max-width: 100%; }
 /* iOS gives date fields a fixed native width that ignores width: 100%. */
