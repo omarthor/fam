@@ -4,7 +4,8 @@ import * as recipes from './recipes.mjs';
 import * as plan from './plan.mjs';
 import * as shopping from './shopping.mjs';
 import * as suggest from './suggest.mjs';
-import type { Recipe, RecipeSummary, TagCount, Member, PlanDay, PlanItem, OwnItem, Staple, WeekLock } from './types';
+import * as planner from './planner.mjs';
+import type { Recipe, RecipeSummary, TagCount, Member, PlanDay, PlanItem, OwnItem, Staple, WeekLock, PlanRule } from './types';
 
 export function getRecipe(id: number): Recipe | null {
   if (!Number.isInteger(id) || id < 1) return null;
@@ -59,4 +60,8 @@ export function tagSuggestions(): TagSuggestion[] {
 
 export function similarRecipes(recipeId: number, exclude: number[] = []): SimilarRecipe[] {
   return suggest.similarRecipes(getDb(), recipeId, { exclude }) as unknown as SimilarRecipe[];
+}
+
+export function listRules(): PlanRule[] {
+  return planner.listRules(getDb()) as unknown as PlanRule[];
 }
