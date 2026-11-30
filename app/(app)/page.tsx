@@ -14,7 +14,8 @@ export default async function Dashboard() {
   const week = weekStart(today);
   const days = getWeek(week, user.id);
   const todayPlan = days.find((d) => d.date === today)!;
-  const meId = listMembers().find((m) => m.userId === user.id)?.id ?? null;
+  const members = listMembers();
+  const meId = members.find((m) => m.userId === user.id)?.id ?? null;
   const eating = meId != null && !!todayPlan.people.find((p) => p.memberId === meId)?.home;
 
   const lock = getLock(week);
@@ -112,6 +113,19 @@ export default async function Dashboard() {
           <span className="small">Fra skjermbilde eller hukommelsen</span>
         </Link>
       </div>
+
+      {user.role === 'admin' && (
+        <div className="tiles">
+          <Link href="/familien" className="tile">
+            <strong>👪 Familien og innlogginger</strong>
+            <span className="muted small">{members.length} i familien · legg til, endre, passord</span>
+          </Link>
+          <Link href="/familien/favoritter" className="tile">
+            <strong>★ Favoritter</strong>
+            <span className="muted small">Hvem liker hva</span>
+          </Link>
+        </div>
+      )}
     </>
   );
 }
