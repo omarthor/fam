@@ -80,3 +80,12 @@ export async function moveToZone(name: string, zone: string) {
   setZone(getDb(), name, zone);
   refresh();
 }
+
+// A dinner item merged with a hand-added one: tick or untick both together.
+export async function toggleMerged(week: string, key: string, checked: boolean, ownId: number) {
+  const user = await requireUser();
+  const db = getDb();
+  shopping.setPlanMark(db, week, key, checked ? 'checked' : null, user.id);
+  shopping.setItemChecked(db, ownId, checked, user.id);
+  refresh();
+}

@@ -252,3 +252,41 @@ test('voting a dinner out, replacing it, and locking the week', async () => {
   vote(db, day, e, -1);
   assert.equal(getWeek(db, '2026-11-30')[1].dislikedBy.length, 1);
 });
+
+test('shopping list merges the many ways recipes name the same thing', async () => {
+  const { normName } = await import('../lib/shopping.mjs');
+  const same = [
+    ['finhakket hvitløk', 'hvitløk'], ['revet fersk ingefær', 'ingefær'], ['gul løk, hakket', 'løk'], ['liten løk', 'løk'],
+    ['stor gul løk', 'løk'], ['røde chili', 'rød chili'], ['kyllingfileter (ca. 600 g)', 'kyllingfilet'],
+    ['laksefilet uten skinn', 'laksefilet'], ['frisk koriander, hakket', 'koriander'], ['fetaost', 'feta'],
+    ['hele kyllinglår', 'kyllinglår'], ['modne avokadoer', 'avokado'], ['agurk i terninger', 'agurk'],
+  ];
+  for (const [a, b] of same) assert.equal(normName(a), b, a);
+  // Different products stay apart.
+  for (const [a, b] of [['tørket persille', 'persille'], ['malt ingefær', 'ingefær'], ['ristet løk', 'løk'], ['sitronsaft', 'sitron']]) {
+    assert.notEqual(normName(a), normName(b), a);
+  }
+
+  const db = fresh();
+  addMember(db, { name: 'A' });
+  addMember(db, { name: 'B' });
+  const a = createRecipe(db, { title: 'A', servings: '2', ingredientsText: '3 fedd hvitløk, finhakket\n1 ss finhakket hvitløk\n1 boks hakkede tomater\n2 ss olivenolje\n1 dl olivenolje\n1 dl vann\nSalt' });
+  const b = createRecipe(db, { title: 'B', servings: '2', ingredientsText: '400 g hakkede tomater\n2 kyllingfileter\n1 gul løk\n2 ss soyasaus\n1 ts soyasaus' });
+  const c = createRecipe(db, { title: 'C', servings: '2', ingredientsText: '300 g kyllingfilet\n1 løk, finhakket' });
+  setDinner(db, '2026-11-30', a);
+  setDinner(db, '2026-12-01', b);
+  setDinner(db, '2026-12-02', c);
+  const by = Object.fromEntries(planItems(db, '2026-11-30').map((i) => [i.name, i]));
+  assert.equal(by['Hvitløk'].amount, '3 fedd + 1 ss', 'one row, both amounts');
+  assert.equal(by['Hakkede tomater'].amount, '1 boks + 400 g');
+  assert.equal(by['Olivenolje'].amount, '1,3 dl', 'spoons and dl add up');
+  assert.equal(by['Soyasaus'].amount, '2¼ ss', 'spoons only stay spoons (2 ss + 1 ts)');
+  assert.equal(by['Kyllingfilet'].amount, '2 + 300 g');
+  assert.deepEqual(by['Kyllingfilet'].recipes, ['B', 'C']);
+  assert.equal(by['Løk'].amount, '2');
+  assert.equal(by['Vann'], undefined, 'water is never shopped for');
+
+  // A hand-added item with the same name is not added twice.
+  const first = addItem(db, { name: 'Gul løk' });
+  assert.equal(addItem(db, { name: 'løk, hakket' }), first);
+});

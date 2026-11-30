@@ -72,10 +72,15 @@ export function shoppingByZone(own: OwnItem[], plan: PlanItem[]): { zone: string
   const db = getDb();
   const overrides = zones.zoneOverrides(db);
   const cats = new Map((db.prepare('SELECT id, category FROM staples').all() as { id: number; category: string }[]).map((r) => [r.id, r.category]));
-  const entries: ShopEntry[] = [
-    ...own.map((item) => ({ kind: 'own' as const, zone: zones.zoneFor(item.name, overrides, item.stapleId ? cats.get(item.stapleId) ?? null : null), item })),
-    ...plan.map((item) => ({ kind: 'plan' as const, zone: zones.zoneFor(item.name, overrides), item })),
-  ];
+  // Something added by hand that is also in a dinner shows once, on the dinner's row.
+  const planEntries = plan.map((item) => ({ kind: 'plan' as const, zone: zones.zoneFor(item.name, overrides), item, own: undefined as OwnItem | undefined }));
+  const byKey = new Map(planEntries.map((e) => [e.item.key, e]));
+  const entries: ShopEntry[] = [...planEntries];
+  for (const item of own) {
+    const match = byKey.get(shopping.normName(item.name));
+    if (match && !match.own) { match.own = item; continue; }
+    entries.push({ kind: 'own' as const, zone: zones.zoneFor(item.name, overrides, item.stapleId ? cats.get(item.stapleId) ?? null : null), item });
+  }
   const done = (e: ShopEntry) => (e.kind === 'own' ? e.item.checked : e.item.state === 'checked');
   return zones.ZONES
     .map(([zone, label]) => ({

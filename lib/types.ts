@@ -69,4 +69,4 @@ export type WeekReport = { week: string; locked: boolean; filled: number; empty:
 
 export type ShopEntry =
   | { kind: 'own'; zone: string; item: OwnItem }
-  | { kind: 'plan'; zone: string; item: PlanItem };
+  | { kind: 'plan'; zone: string; item: PlanItem; own?: OwnItem };
