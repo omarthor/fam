@@ -66,3 +66,7 @@ export type Staple = { id: number; name: string; category: StapleCategory; essen
 export type PlanRule = { id: number; tag: string; kind: 'min' | 'max'; perWeek: number; validFrom: string | null; validTo: string | null };
 export type RuleResult = { tag: string; kind: 'min' | 'max'; wanted: number; got: number; met: boolean; recipesWithTag: number };
 export type WeekReport = { week: string; locked: boolean; filled: number; empty: number; repeats: number; rules: RuleResult[] };
+
+export type ShopEntry =
+  | { kind: 'own'; zone: string; item: OwnItem }
+  | { kind: 'plan'; zone: string; item: PlanItem };
