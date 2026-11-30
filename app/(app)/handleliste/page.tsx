@@ -9,7 +9,7 @@ import WeekNav from '@/components/WeekNav';
 import CheckRow from '@/components/CheckRow';
 import AddItemForm from '@/components/AddItemForm';
 import AutoRefresh from '@/components/AutoRefresh';
-import { toggleItem, deleteItem, markPlanItem } from './actions';
+import { toggleItem, deleteItem, markPlanItem, toggleMerged } from './actions';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,19 +63,25 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
                 )}>
                 <span className="shop-name">{e.item.name}</span>
                 {e.item.amount && <span className="shop-amount">{e.item.amount}</span>}
-                {e.item.addedBy && <span className="shop-meta">{e.item.addedBy}</span>}
+                <span className="shop-meta">Lagt til av {e.item.addedBy ?? 'ukjent'}</span>
               </CheckRow>
             ) : (
               <CheckRow key={`p${e.item.key}`} checked={e.item.state === 'checked'}
-                onToggle={markPlanItem.bind(null, week, e.item.key, e.item.state === 'checked' ? null : 'checked')}
-                extra={editZones ? <ZoneSelect name={e.item.name} zone={g.zone} zones={ZONES as [string, string][]} /> : !e.item.state && (
+                onToggle={e.own
+                  ? toggleMerged.bind(null, week, e.item.key, e.item.state !== 'checked', e.own.id)
+                  : markPlanItem.bind(null, week, e.item.key, e.item.state === 'checked' ? null : 'checked')}
+                extra={editZones ? <ZoneSelect name={e.item.name} zone={g.zone} zones={ZONES as [string, string][]} /> : !e.item.state && !e.own && (
                   <form action={markPlanItem.bind(null, week, e.item.key, 'have')}>
                     <button type="submit" className="row-have" title="Vi har dette hjemme">Har</button>
                   </form>
                 )}>
                 <span className="shop-name">{e.item.name}</span>
                 {e.item.amount && <span className="shop-amount">{e.item.amount}</span>}
-                <span className="shop-meta">🍽 {e.item.recipes.join(', ')}</span>
+                {e.own?.amount && <span className="shop-amount">+ {e.own.amount}</span>}
+                <span className="shop-meta">
+                  🍽 {e.item.recipes.join(', ')}
+                  {e.own && <> · også lagt til av {e.own.addedBy ?? 'noen'}</>}
+                </span>
               </CheckRow>
             ))}
           </ul>
