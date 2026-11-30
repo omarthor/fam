@@ -4,6 +4,7 @@ import { getDb } from '@/lib/db.mjs';
 import { requireUser } from '@/lib/session';
 import { ValidationError } from '@/lib/recipes.mjs';
 import * as shopping from '@/lib/shopping.mjs';
+import { setZone } from '@/lib/zones.mjs';
 
 const refresh = () => { revalidatePath('/handleliste'); revalidatePath('/'); };
 
@@ -72,4 +73,10 @@ export async function addStaple(_prev: AddFormState, fd: FormData): Promise<AddF
   }
   refresh();
   return { error: null, at: Date.now() };
+}
+
+export async function moveToZone(name: string, zone: string) {
+  await requireUser();
+  setZone(getDb(), name, zone);
+  refresh();
 }

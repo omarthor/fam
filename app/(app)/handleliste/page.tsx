@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { requireUser } from '@/lib/session';
-import { listOwnItems, planItems, getLock, getWeek } from '@/lib/data';
+import { listOwnItems, planItems, getLock, getWeek, shoppingByZone } from '@/lib/data';
+import ZoneSelect from '@/components/ZoneSelect';
+import { ZONES } from '@/lib/zones.mjs';
 import { lockWeek } from '../ukeplan/actions';
 import { resolveWeek } from '@/lib/plan.mjs';
 import WeekNav from '@/components/WeekNav';
@@ -11,9 +13,11 @@ import { toggleItem, deleteItem, markPlanItem } from './actions';
 
 export const dynamic = 'force-dynamic';
 
-export default async function ShoppingPage({ searchParams }: { searchParams: Promise<{ uke?: string }> }) {
+export default async function ShoppingPage({ searchParams }: { searchParams: Promise<{ uke?: string; avdeling?: string }> }) {
   await requireUser();
-  const week = resolveWeek((await searchParams).uke);
+  const sp = await searchParams;
+  const week = resolveWeek(sp.uke);
+  const editZones = sp.avdeling === '1';
   const own = listOwnItems();
   const fromPlan = planItems(week);
   const toBuy = fromPlan.filter((i) => i.state !== 'have');
@@ -21,6 +25,7 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
   const atHome = fromPlan.filter((i) => i.state === 'have');
   const lock = getLock(week);
   const votedOut = getWeek(week).filter((d) => d.votedOut).length;
+  const groups = shoppingByZone(own, toBuy);
   const left = own.filter((i) => !i.checked).length + toBuy.filter((i) => !i.state).length;
 
   return (
@@ -34,66 +39,64 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
 
       <AddItemForm />
 
-      <section>
-        <h2>Egne varer</h2>
-        {own.length === 0 ? (
-          <p className="muted small">Ingenting her. Legg til over, eller fra <Link href="/handleliste/basisvarer">basisvarene</Link>.</p>
-        ) : (
+      <WeekNav week={week} base="/handleliste" />
+      <p className="muted small zone-toggle">
+        Sortert etter avdeling i butikken.{' '}
+        <Link href={`/handleliste?uke=${week}${editZones ? '' : '&avdeling=1'}`}>{editZones ? 'Ferdig' : 'Flytt varer mellom avdelinger'}</Link>
+      </p>
+
+      {groups.length === 0 ? (
+        <p className="muted small">
+          Listen er tom. Legg til over, fra <Link href="/handleliste/basisvarer">basisvarene</Link>
+          {fromPlan.length === 0 && <>, eller <Link href={`/ukeplan?uke=${week}`}>velg middager</Link> for uka</>}.
+        </p>
+      ) : groups.map((g) => (
+        <section key={g.zone} className="zone">
+          <h2>{g.label}</h2>
           <ul className="shop-list">
-            {own.map((i) => (
-              <CheckRow key={i.id} checked={i.checked} onToggle={toggleItem.bind(null, i.id)}
-                extra={!i.checked && (
-                  <form action={deleteItem.bind(null, i.id)}>
-                    <button type="submit" className="row-x" aria-label={`Fjern ${i.name}`}>×</button>
+            {g.entries.map((e) => e.kind === 'own' ? (
+              <CheckRow key={`o${e.item.id}`} checked={e.item.checked} onToggle={toggleItem.bind(null, e.item.id)}
+                extra={editZones ? <ZoneSelect name={e.item.name} zone={g.zone} zones={ZONES as [string, string][]} /> : !e.item.checked && (
+                  <form action={deleteItem.bind(null, e.item.id)}>
+                    <button type="submit" className="row-x" aria-label={`Fjern ${e.item.name}`}>×</button>
                   </form>
                 )}>
-                <span className="shop-name">{i.name}</span>
-                {i.amount && <span className="shop-amount">{i.amount}</span>}
-                {i.addedBy && <span className="shop-meta">{i.addedBy}</span>}
+                <span className="shop-name">{e.item.name}</span>
+                {e.item.amount && <span className="shop-amount">{e.item.amount}</span>}
+                {e.item.addedBy && <span className="shop-meta">{e.item.addedBy}</span>}
+              </CheckRow>
+            ) : (
+              <CheckRow key={`p${e.item.key}`} checked={e.item.state === 'checked'}
+                onToggle={markPlanItem.bind(null, week, e.item.key, e.item.state === 'checked' ? null : 'checked')}
+                extra={editZones ? <ZoneSelect name={e.item.name} zone={g.zone} zones={ZONES as [string, string][]} /> : !e.item.state && (
+                  <form action={markPlanItem.bind(null, week, e.item.key, 'have')}>
+                    <button type="submit" className="row-have" title="Vi har dette hjemme">Har</button>
+                  </form>
+                )}>
+                <span className="shop-name">{e.item.name}</span>
+                {e.item.amount && <span className="shop-amount">{e.item.amount}</span>}
+                <span className="shop-meta">🍽 {e.item.recipes.join(', ')}</span>
               </CheckRow>
             ))}
           </ul>
-        )}
-      </section>
+        </section>
+      ))}
 
       <section>
-        <h2>Fra ukeplanen</h2>
-        <WeekNav week={week} base="/handleliste" />
-        {fromPlan.length === 0 ? (
-          <p className="muted small">Ingen middager valgt denne uka. <Link href={`/ukeplan?uke=${week}`}>Velg middager</Link></p>
-        ) : (
-          <>
-            <ul className="shop-list">
-              {toBuy.map((i) => (
-                <CheckRow key={i.key} checked={i.state === 'checked'}
-                  onToggle={markPlanItem.bind(null, week, i.key, i.state === 'checked' ? null : 'checked')}
-                  extra={!i.state && (
-                    <form action={markPlanItem.bind(null, week, i.key, 'have')}>
-                      <button type="submit" className="row-have" title="Vi har dette hjemme">Har</button>
-                    </form>
-                  )}>
-                  <span className="shop-name">{i.name}</span>
-                  {i.amount && <span className="shop-amount">{i.amount}</span>}
-                  <span className="shop-meta">{i.recipes.join(', ')}</span>
-                </CheckRow>
+        {atHome.length > 0 && (
+          <details className="have-list">
+            <summary>Har hjemme ({atHome.length})</summary>
+            <ul>
+              {atHome.map((i) => (
+                <li key={i.key}>
+                  <span>{i.name}{i.amount && ` · ${i.amount}`}</span>
+                  <form action={markPlanItem.bind(null, week, i.key, null)}>
+                    <button type="submit" className="link-button">Må kjøpes</button>
+                  </form>
+                </li>
               ))}
             </ul>
-            {atHome.length > 0 && (
-              <details className="have-list">
-                <summary>Har hjemme ({atHome.length})</summary>
-                <ul>
-                  {atHome.map((i) => (
-                    <li key={i.key}>
-                      <span>{i.name}{i.amount && ` · ${i.amount}`}</span>
-                      <form action={markPlanItem.bind(null, week, i.key, null)}>
-                        <button type="submit" className="link-button">Må kjøpes</button>
-                      </form>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </>
+          </details>
         )}
         {votedOut > 0 && !lock && (
           <p className="error small">{votedOut === 1 ? 'Én middag er stemt ut' : `${votedOut} middager er stemt ut`} og står ikke på listen. <Link href={`/ukeplan?uke=${week}`}>Velg ny</Link></p>

@@ -238,3 +238,8 @@ main.app { max-width: 40rem; padding: 0.75rem 1rem calc(var(--nav-h) + 2rem + en
 .report li.unmet { color: var(--danger); }
 .report-week a { color: var(--fg); }
 .hint-box { margin: 0.5rem 0 0; padding: 0.75rem; border-radius: 8px; background: var(--accent-soft); }
+
+/* Store zones */
+.zone h2 { margin: 1rem 0 0.35rem; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
+.zone-toggle a { white-space: nowrap; }
+.zone-select { width: auto; max-width: 9rem; margin-right: 0.5rem; padding: 0.35rem; font-size: 0.8rem; }

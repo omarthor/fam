@@ -5,7 +5,8 @@ import * as plan from './plan.mjs';
 import * as shopping from './shopping.mjs';
 import * as suggest from './suggest.mjs';
 import * as planner from './planner.mjs';
-import type { Recipe, RecipeSummary, TagCount, Member, PlanDay, PlanItem, OwnItem, Staple, WeekLock, PlanRule } from './types';
+import * as zones from './zones.mjs';
+import type { Recipe, RecipeSummary, TagCount, Member, PlanDay, PlanItem, OwnItem, Staple, WeekLock, PlanRule, ShopEntry } from './types';
 
 export function getRecipe(id: number): Recipe | null {
   if (!Number.isInteger(id) || id < 1) return null;
@@ -64,4 +65,24 @@ export function similarRecipes(recipeId: number, exclude: number[] = []): Simila
 
 export function listRules(): PlanRule[] {
   return planner.listRules(getDb()) as unknown as PlanRule[];
+}
+
+// Own items and the week's plan items in one list, grouped by store zone in walking order.
+export function shoppingByZone(own: OwnItem[], plan: PlanItem[]): { zone: string; label: string; entries: ShopEntry[] }[] {
+  const db = getDb();
+  const overrides = zones.zoneOverrides(db);
+  const cats = new Map((db.prepare('SELECT id, category FROM staples').all() as { id: number; category: string }[]).map((r) => [r.id, r.category]));
+  const entries: ShopEntry[] = [
+    ...own.map((item) => ({ kind: 'own' as const, zone: zones.zoneFor(item.name, overrides, item.stapleId ? cats.get(item.stapleId) ?? null : null), item })),
+    ...plan.map((item) => ({ kind: 'plan' as const, zone: zones.zoneFor(item.name, overrides), item })),
+  ];
+  const done = (e: ShopEntry) => (e.kind === 'own' ? e.item.checked : e.item.state === 'checked');
+  return zones.ZONES
+    .map(([zone, label]) => ({
+      zone,
+      label,
+      entries: entries.filter((e) => e.zone === zone)
+        .sort((a, b) => Number(done(a)) - Number(done(b)) || a.item.name.localeCompare(b.item.name, 'nb')),
+    }))
+    .filter((g) => g.entries.length > 0);
 }
