@@ -27,6 +27,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
         <Link href={`/handleliste?uke=${week}`} className="button button-small button-quiet">Handleliste</Link>
       </div>
       <WeekNav week={week} base="/ukeplan" />
+      <p className="planner-link"><Link href="/ukeplan/planlegg">✨ Foreslå middager og regler</Link></p>
 
       {noMembers && (
         <div className="card">
@@ -78,6 +79,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
                   <span>
                     <strong>{d.recipe.title}</strong>
                     {d.votedOut && <span className="badge badge-out">Stemt ut</span>}
+                    {d.suggested && !d.votedOut && <span className="badge badge-suggested">Forslag</span>}
                   </span>
                 </Link>
                 {!lock && (
