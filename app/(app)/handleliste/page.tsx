@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { requireUser } from '@/lib/session';
-import { listOwnItems, planItems } from '@/lib/data';
+import { listOwnItems, planItems, getLock, getWeek } from '@/lib/data';
+import { lockWeek } from '../ukeplan/actions';
 import { resolveWeek } from '@/lib/plan.mjs';
 import WeekNav from '@/components/WeekNav';
 import CheckRow from '@/components/CheckRow';
@@ -18,6 +19,8 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
   const toBuy = fromPlan.filter((i) => i.state !== 'have');
   toBuy.sort((a, b) => Number(a.state === 'checked') - Number(b.state === 'checked'));
   const atHome = fromPlan.filter((i) => i.state === 'have');
+  const lock = getLock(week);
+  const votedOut = getWeek(week).filter((d) => d.votedOut).length;
   const left = own.filter((i) => !i.checked).length + toBuy.filter((i) => !i.state).length;
 
   return (
@@ -92,6 +95,16 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
             )}
           </>
         )}
+        {votedOut > 0 && !lock && (
+          <p className="error small">{votedOut === 1 ? 'Én middag er stemt ut' : `${votedOut} middager er stemt ut`} og står ikke på listen. <Link href={`/ukeplan?uke=${week}`}>Velg ny</Link></p>
+        )}
+        {fromPlan.length > 0 && (lock ? (
+          <p className="muted small">🔒 Uka er låst{lock.lockedBy ? ` av ${lock.lockedBy}` : ''}.</p>
+        ) : (
+          <form action={lockWeek.bind(null, week)} className="lock-form">
+            <button type="submit" className="button-quiet">🔒 Handlet – lås uka</button>
+          </form>
+        ))}
       </section>
     </>
   );

@@ -49,7 +49,13 @@ export type PlanDay = {
   guests: number;
   people: { memberId: number; name: string; home: boolean }[];
   servings: number;
+  likedBy: string[];
+  dislikedBy: string[];
+  myVote: number;
+  votedOut: boolean;
 };
+
+export type WeekLock = { lockedAt: string; lockedBy: string | null };
 
 export type PlanItem = { key: string; name: string; amount: string; recipes: string[]; state: 'checked' | 'have' | null };
 export type OwnItem = { id: number; name: string; amount: string; stapleId: number | null; checkedAt: string | null; checked: boolean; addedBy: string | null };
