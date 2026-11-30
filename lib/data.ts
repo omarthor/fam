@@ -6,7 +6,8 @@ import * as shopping from './shopping.mjs';
 import * as suggest from './suggest.mjs';
 import * as planner from './planner.mjs';
 import * as zones from './zones.mjs';
-import type { Recipe, RecipeSummary, TagCount, Member, PlanDay, PlanItem, OwnItem, Staple, WeekLock, PlanRule, ShopEntry } from './types';
+import * as ratings from './ratings.mjs';
+import type { Recipe, RecipeSummary, TagCount, Member, PlanDay, PlanItem, OwnItem, Staple, WeekLock, PlanRule, ShopEntry, RatingInfo, Favourites } from './types';
 
 export function getRecipe(id: number): Recipe | null {
   if (!Number.isInteger(id) || id < 1) return null;
@@ -90,4 +91,12 @@ export function shoppingByZone(own: OwnItem[], plan: PlanItem[]): { zone: string
         .sort((a, b) => Number(done(a)) - Number(done(b)) || a.item.name.localeCompare(b.item.name, 'nb')),
     }))
     .filter((g) => g.entries.length > 0);
+}
+
+export function ratingsFor(recipeIds: number[], userId: number): Map<number, RatingInfo> {
+  return ratings.ratingsFor(getDb(), recipeIds, userId) as Map<number, RatingInfo>;
+}
+
+export function favourites(): Favourites {
+  return ratings.favourites(getDb()) as Favourites;
 }

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { requireUser } from '@/lib/session';
-import { countRecipes, getWeek, getLock, listOwnItems, planItems, listMembers } from '@/lib/data';
+import { countRecipes, getWeek, getLock, listOwnItems, planItems, listMembers, ratingsFor } from '@/lib/data';
+import StarRating from '@/components/StarRating';
 import { todayOslo, weekStart, addDays, shortDate, isoWeekNumber } from '@/lib/plan.mjs';
 import AddItemForm from '@/components/AddItemForm';
 import { togglePresence } from './ukeplan/actions';
@@ -23,6 +24,7 @@ export default async function Dashboard() {
   const nextLock = lock ? getLock(next) : null;
   const nextLeft = lock ? planItems(next).filter((i) => !i.state).length : 0;
   const total = countRecipes();
+  const rated = ratingsFor(days.filter((d) => d.recipe && d.date <= today).map((d) => d.recipe!.id), user.id);
 
   return (
     <>
@@ -67,6 +69,9 @@ export default async function Dashboard() {
               <span className="wl-dinner">
                 {d.recipe ? <Link href={`/oppskrifter/${d.recipe.id}`}>{d.recipe.title}</Link> : <span className="muted">Ikke valgt</span>}
                 {d.votedOut && <span className="badge badge-out badge-inline">Stemt ut</span>}
+                {d.recipe && d.date <= today && (
+                  <StarRating recipeId={d.recipe.id} mine={rated.get(d.recipe.id)?.mine ?? 0} compact />
+                )}
               </span>
               <span className="wl-count muted small">{d.servings} 🍽</span>
             </li>

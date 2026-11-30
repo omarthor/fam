@@ -49,6 +49,7 @@ export default async function FamilyPage() {
           </li>
         ))}
       </ul>
+      {isAdmin && <p className="center"><Link href="/ukeplan/familie/favoritter">★ Se hvem som liker hva</Link></p>}
       {isAdmin && <MemberForm />}
       {isAdmin && removed.length > 0 && (
         <section>

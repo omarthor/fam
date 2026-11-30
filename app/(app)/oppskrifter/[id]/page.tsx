@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { requireUser } from '@/lib/session';
-import { getRecipe } from '@/lib/data';
+import { getRecipe, ratingsFor } from '@/lib/data';
+import StarRating from '@/components/StarRating';
 import { SOURCE_LABELS } from '@/lib/types';
 import { canEditRecipe } from '@/lib/auth.mjs';
 import CookView from '@/components/CookView';
@@ -34,6 +35,10 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
         {r.sourceKind !== 'manual' && ` · ${SOURCE_LABELS[r.sourceKind]}`}
         {r.sourceUrl && <> · <a href={r.sourceUrl} target="_blank" rel="noopener noreferrer">{host || 'kilde'}</a></>}
       </p>
+      {(() => {
+        const rt = ratingsFor([r.id], user.id).get(r.id);
+        return <p className="rating-line"><StarRating recipeId={r.id} mine={rt?.mine ?? 0} avg={rt?.avg} count={rt?.count} /></p>;
+      })()}
       {r.tags.length > 0 && (
         <div className="chips">
           {r.tags.map((t) => <Link key={t} href={`/oppskrifter?tag=${encodeURIComponent(t)}`} className="chip">{t}</Link>)}

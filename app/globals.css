@@ -262,3 +262,16 @@ main.app { max-width: 40rem; padding: 0.75rem 1rem calc(var(--nav-h) + 2rem + en
 .wl-count { flex: none; }
 .shop-status p { margin: 0 0 0.5rem; }
 .chip.static { cursor: default; }
+
+/* Stars */
+.stars { display: inline-flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; }
+.star-btn { width: 2rem; height: 2rem; margin: 0; padding: 0; background: none; color: var(--border); font-size: 1.4rem; line-height: 1; }
+.star-btn.on { color: #e0a100; }
+.stars.compact .star-btn { width: 1.5rem; height: 1.5rem; font-size: 1.05rem; }
+.rating-line { margin: 0.4rem 0; display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.wl-dinner .stars { display: flex; }
+.fav-list { list-style: none; padding: 0.25rem 1rem; }
+.fav-list li { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.45rem 0; border-bottom: 1px solid var(--border); }
+.fav-list li:last-child { border-bottom: 0; }
+.fav-list a { color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
+.fav-stars { flex: none; color: #e0a100; white-space: nowrap; }
