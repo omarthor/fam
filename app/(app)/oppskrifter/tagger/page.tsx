@@ -1,12 +1,14 @@
 import Link from 'next/link';
 import { requireUser } from '@/lib/session';
+import { redirect } from 'next/navigation';
 import { tagSuggestions } from '@/lib/data';
 import { acceptTags, acceptAll } from './actions';
 
 export const dynamic = 'force-dynamic';
 
 export default async function TagCheckPage() {
-  await requireUser();
+  const me = await requireUser();
+  if (me.role !== 'admin') redirect('/ukeplan');
   const list = tagSuggestions();
   return (
     <>

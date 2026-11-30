@@ -8,7 +8,8 @@ import { chooseDinner } from '../actions';
 export const dynamic = 'force-dynamic';
 
 export default async function ChooseDinnerPage({ searchParams }: { searchParams: Promise<{ dato?: string; q?: string }> }) {
-  await requireUser();
+  const me = await requireUser();
+  if (me.role !== 'admin') redirect('/ukeplan');
   const sp = await searchParams;
   const date = sp.dato ?? '';
   if (!isDate(date)) notFound();

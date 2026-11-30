@@ -1,7 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { getDb } from '@/lib/db.mjs';
-import { requireUser } from '@/lib/session';
+import { requireAdmin } from '@/lib/session';
 import { ValidationError } from '@/lib/recipes.mjs';
 import * as planner from '@/lib/planner.mjs';
 import type { WeekReport } from '@/lib/types';
@@ -11,7 +11,7 @@ const refresh = () => { revalidatePath('/ukeplan'); revalidatePath('/handleliste
 export type RuleFormState = { error: string | null; at?: number };
 
 export async function addRule(_prev: RuleFormState, fd: FormData): Promise<RuleFormState> {
-  await requireUser();
+  await requireAdmin();
   try {
     planner.addRule(getDb(), {
       tag: String(fd.get('tag') ?? ''),
@@ -29,7 +29,7 @@ export async function addRule(_prev: RuleFormState, fd: FormData): Promise<RuleF
 }
 
 export async function deleteRule(id: number) {
-  await requireUser();
+  await requireAdmin();
   planner.deleteRule(getDb(), id);
   revalidatePath('/ukeplan/planlegg');
 }
@@ -37,7 +37,7 @@ export async function deleteRule(id: number) {
 export type GenerateState = { error: string | null; report?: WeekReport[]; cleared?: number };
 
 export async function generateAction(_prev: GenerateState, fd: FormData): Promise<GenerateState> {
-  const user = await requireUser();
+  const user = await requireAdmin();
   const from = String(fd.get('from') ?? '');
   try {
     if (fd.get('clear')) {
