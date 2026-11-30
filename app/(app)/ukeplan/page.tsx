@@ -15,7 +15,9 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
   const lock = getLock(week);
   const votedOut = days.filter((d) => d.votedOut).length;
   const today = todayOslo();
-  const noMembers = listMembers().length === 0;
+  const members = listMembers();
+  const noMembers = members.length === 0;
+  const meId = members.find((m) => m.userId === user.id)?.id ?? null;
   const planned = days.filter((d) => d.recipe).length;
 
   return (
@@ -35,7 +37,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
 
       {lock ? (
         <div className="card lock-banner">
-          <p><strong>🔒 Uka er låst.</strong> {lock.lockedBy ?? 'Noen'} markerte at det er handlet. Middagene står, men dere kan fortsatt endre hvem som er hjemme.</p>
+          <p><strong>🔒 Uka er låst.</strong> {lock.lockedBy ?? 'Noen'} markerte at det er handlet. Middagene står, men dere kan fortsatt endre hvem som spiser middag.</p>
           {user.role === 'admin' && (
             <form action={unlockWeek.bind(null, week)}>
               <button type="submit" className="link-button">Lås opp uka</button>
@@ -44,7 +46,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
         </div>
       ) : (
         <p className="muted small">
-          {planned} av 7 middager valgt. Trykk på navnene for å endre hvem som er hjemme. 👎 fra minst to, og flere 👎 enn 👍, stemmer en middag ut.
+          {planned} av 7 middager valgt. Grønt navn = spiser middag. Trykk på et navn for å endre. 👎 fra minst to, og flere 👎 enn 👍, stemmer en middag ut.
         </p>
       )}
       {votedOut > 0 && !lock && (
@@ -98,11 +100,21 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
             <Link href={`/ukeplan/velg?dato=${d.date}`} className="button button-quiet pick-dinner">+ Velg middag</Link>
           )}
 
+          {meId != null && (() => {
+            const eating = d.people.find((p) => p.memberId === meId)?.home ?? false;
+            return (
+              <form action={togglePresence.bind(null, d.date, meId)} className="me-toggle">
+                <button type="submit" className={eating ? 'link-button' : 'link-button me-off'}>
+                  {eating ? 'Jeg spiser ikke middag denne dagen' : 'Du er meldt av · Jeg spiser likevel'}
+                </button>
+              </form>
+            );
+          })()}
           <div className="presence">
             {d.people.map((p) => (
               <form key={p.memberId} action={togglePresence.bind(null, d.date, p.memberId)}>
                 <button type="submit" className={p.home ? 'chip on' : 'chip off'} aria-pressed={p.home}
-                  title={p.home ? `${p.name} er hjemme` : `${p.name} er borte`}>
+                  title={p.home ? `${p.name} spiser middag` : `${p.name} spiser ikke`}>
                   {p.name}
                 </button>
               </form>

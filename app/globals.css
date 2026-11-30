@@ -214,3 +214,6 @@ main.app { max-width: 40rem; padding: 0.75rem 1rem calc(var(--nav-h) + 2rem + en
 .lock-form { margin: 1rem 0; }
 .lock-form button { margin-top: 0; }
 .lock-form p { margin: 0.4rem 0 0; text-align: center; }
+.me-toggle { margin-top: 0.5rem; }
+.me-toggle button { padding: 0.2rem 0; color: var(--accent); }
+.me-toggle button.me-off { color: var(--danger); }
