@@ -38,9 +38,9 @@ GitHub push to main
 | Linux user | `fam` (no sudo, password locked, home 750) |
 | App directory | `/home/fam/fam` |
 | Data directory | `/home/fam/data` (outside the git checkout, see decision D3) |
-| Port | 3003 on 127.0.0.1, **pending your `ss -ltnp` check** |
+| Port | 3003 on 127.0.0.1 (confirmed free 2026-11-30) |
 | PM2 name | `fam`, `max_memory_restart: 400M` |
-| Node | 24 LTS via nvm (`.nvmrc`), pending your check of what TRT uses |
+| Node | 24.21.0 via nvm (`.nvmrc`), same as TRT |
 | Framework (proposed) | Next.js (TypeScript) + SQLite (better-sqlite3 + a migration tool) |
 | Login | Required. Accounts created by an admin (`npm run user:add`), password login (scrypt), random session tokens stored hashed in SQLite, 10 failed attempts per 15 min locks that email |
 | GitHub secrets | `FAM_SSH_HOST`, `FAM_SSH_KEY`, `FAM_SSH_FINGERPRINT` |
@@ -124,7 +124,7 @@ su - fam -c 'ls /root; ls /home/trt'
 # 5. Node + PM2 inside fam's home. Check https://github.com/nvm-sh/nvm for the current nvm version tag.
 curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash
 export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"
-nvm install 24
+nvm install 24.21.0   # same as TRT and .nvmrc
 npm install -g pm2
 nvm ls            # note the exact version, e.g. v24.x.y, for step 13
 
@@ -253,12 +253,39 @@ The app itself must provide: `npm test`, `npm run build`, `npm run migrate`,
 2. You: steps D to H. First deploy goes live with only a login page.
 3. Then features are built and arrive through the workflow.
 
-## 5. Open questions
+## 5. Step A results (2026-11-30)
 
-- **Q2.** Next.js OK, or do TRT/WMS use something you'd rather match?
-- **Q3.** RAM/CPU from `free -h` and `nproc`: is building on the server safe (D6)?
+| Check | Result | Consequence for fam |
+| --- | --- | --- |
+| Ports | 3001 (WMS, 0.0.0.0), 3002 (TRT, 127.0.0.1), 2019 (Caddy admin), 22, 80, 443 | 3003 is free |
+| Node | TRT runs v24.21.0 | `.nvmrc` pinned to 24.21.0 |
+| RAM / CPU | 3.7 GiB total, about 3.1 GiB available, **no swap**, 2 CPUs | 1 GB build cap (D6) is fine; see S2 |
+| Disk | 38 GB, 29 GB free | Fine |
+| sshd | No `AllowUsers`/`AllowGroups` | `fam` can log in with its key; no sshd change needed |
+| Caddy | v2.11.2 | Fine |
+| Host key | `SHA256:XjVLshkTcL7WxZXSrQk6AwEad0omZmOxEcOdH5qqixg` (ED25519) | Value for `FAM_SSH_FINGERPRINT` |
+| PM2 | `wms-api` 0 restarts; `trt` **32 restarts** | See S4 |
+
+### Server findings outside fam's scope (your call, none are needed for fam)
+
+- **S1. WMS is reachable directly on port 3001.** It listens on 0.0.0.0 and ufw is inactive, so
+  `http://204.168.208.216:3001` bypasses Caddy and TLS, unless a Hetzner Cloud Firewall blocks it.
+  Check from outside: `curl -m 5 http://204.168.208.216:3001`. Fix options: a Hetzner Cloud Firewall
+  allowing only 22/80/443 (no risk of locking yourself out from inside the server), or WMS listening
+  on 127.0.0.1. Either one touches WMS's exposure, so plan it separately.
+- **S2. No swap.** A memory spike (fam build, TRT, WMS) has nothing to fall back on, and the OOM killer
+  may pick WMS. A 2 GB swap file is a common, low-risk safety net.
+- **S3. Root login with password is enabled** (`PermitRootLogin yes`, `PasswordAuthentication yes`).
+  Bots try this constantly. Once you're sure your key login works, set `PasswordAuthentication no`
+  (and `PermitRootLogin prohibit-password`). Keep a second session open while you test it.
+- **S4. TRT has restarted 32 times.** Could be old deploys, or a crash loop. Run `pm2 list` as trt
+  twice a few minutes apart: if the counter grows, check `pm2 logs trt --lines 100`.
+- **S5. "System restart required".** Pending kernel/library updates. Pick a WMS maintenance window;
+  that reboot can double as fam's reboot-survival test (Q7).
+
+## 6. Open questions
+
 - **Q4.** Data in `/home/fam/data` (D3) OK?
-- **Q5.** Does sshd have `AllowUsers`/`AllowGroups`?
 - **Q6.** Off-server backups: are Hetzner backups/snapshots on, or should I add a copy to Hetzner Storage Box or similar?
-- **Q7.** When can a reboot test happen, given WMS restarts too?
+- **Q7.** When can a reboot test happen, given WMS restarts too? (Can be combined with S5.)
 - **Q8.** Login: password only to start (no email server needed), or magic links by email (needs SMTP)?
