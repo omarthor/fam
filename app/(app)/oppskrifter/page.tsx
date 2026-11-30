@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { requireUser } from '@/lib/session';
-import { listRecipes, listTags } from '@/lib/data';
+import { listRecipes, listTags, hiddenRecipeIds, reviewList } from '@/lib/data';
 import RecipeCard from '@/components/RecipeCard';
 
 export const dynamic = 'force-dynamic';
@@ -16,11 +16,13 @@ function href(q: string, tags: string[]) {
 }
 
 export default async function RecipesPage({ searchParams }: { searchParams: Promise<Search> }) {
-  await requireUser();
+  const user = await requireUser();
   const sp = await searchParams;
   const q = (sp.q ?? '').trim();
   const selected = [sp.tag ?? []].flat().filter(Boolean);
-  const recipes = listRecipes({ q, tags: selected });
+  const hidden = hiddenRecipeIds();
+  const recipes = listRecipes({ q, tags: selected }).filter((r) => !hidden.has(r.id));
+  const toReview = user.role === 'admin' ? reviewList().pending.length : 0;
   const tags = listTags().filter((t) => t.count > 0 || selected.includes(t.name));
   const filtering = q || selected.length > 0;
 
@@ -70,7 +72,8 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
           {recipes.map((r) => <RecipeCard key={r.id} r={r} />)}
         </div>
       )}
-      <p className="muted small center"><Link href="/oppskrifter/importer">Importer oppskrifter fra filer</Link> · <Link href="/oppskrifter/tagger">Sjekk tagger</Link></p>
+      <p className="muted small center"><Link href="/oppskrifter/importer">Importer oppskrifter fra filer</Link> · <Link href="/oppskrifter/tagger">Sjekk tagger</Link>
+        {user.role === 'admin' && <> · <Link href="/oppskrifter/vurdering">Til vurdering{toReview ? ` (${toReview})` : ''}</Link></>}</p>
     </>
   );
 }

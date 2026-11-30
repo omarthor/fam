@@ -26,7 +26,7 @@ export default async function PlannerPage() {
       <h1>Planlegg</h1>
       <p className="muted">
         Regler sier hva en uke bør inneholde, for eksempel minst 2 fisk og 2 lette middager. Planleggeren følger dem så godt
-        oppskriftene tillater, unngår samme middag innen 10 dager, hopper over middager som nylig ble stemt ut og foretrekker de dere har likt.
+        oppskriftene tillater, unngår samme middag innen 14 dager (så sant det finnes nok oppskrifter), hopper over middager som nylig ble stemt ut eller har lave stjerner, og foretrekker de dere har likt.
       </p>
 
       <section>
