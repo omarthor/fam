@@ -4,6 +4,7 @@ export type Ingredient = {
   quantityMax: number | null;
   unit: string | null;
   name: string;
+  section: string | null;
 };
 
 export type SourceKind = 'manual' | 'instagram' | 'family' | 'web' | 'photo';
@@ -19,6 +20,8 @@ export type Recipe = {
   sourceUrl: string | null;
   sourceKind: SourceKind;
   status: 'draft' | 'ready';
+  notes: string;
+  sourceNote: string;
   createdBy: number | null;
   createdAt: string;
   updatedAt: string;

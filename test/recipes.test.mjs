@@ -37,7 +37,7 @@ test('create and read back a recipe', () => {
   assert.deepEqual(r.steps, ['Stek kjøttet', 'Tilsett krydder og vann']);
   assert.deepEqual(r.tags, ['barnevennlig', 'middag']);
   assert.equal(r.ingredients.length, 3);
-  assert.deepEqual(r.ingredients[0], { raw: '400 g kjøttdeig', quantity: 400, quantityMax: null, unit: 'g', name: 'kjøttdeig' });
+  assert.deepEqual(r.ingredients[0], { raw: '400 g kjøttdeig', quantity: 400, quantityMax: null, unit: 'g', name: 'kjøttdeig', section: null });
   assert.equal(r.ingredients[2].quantity, null);
   assert.equal(r.sourceKind, 'instagram');
   assert.equal(r.status, 'ready');
