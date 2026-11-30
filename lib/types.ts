@@ -70,3 +70,9 @@ export type WeekReport = { week: string; locked: boolean; filled: number; empty:
 export type ShopEntry =
   | { kind: 'own'; zone: string; item: OwnItem }
   | { kind: 'plan'; zone: string; item: PlanItem; own?: OwnItem };
+
+export type RatingInfo = { avg: number; count: number; mine: number };
+export type Favourites = {
+  people: { userId: number; name: string; ratings: { recipeId: number; title: string; stars: number }[] }[];
+  family: { recipeId: number; title: string; avg: number; count: number }[];
+};

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { requireUser } from '@/lib/session';
-import { getWeek, getLock, listMembers } from '@/lib/data';
+import { getWeek, getLock, listMembers, ratingsFor } from '@/lib/data';
+import StarRating from '@/components/StarRating';
 import { resolveWeek, todayOslo, shortDate } from '@/lib/plan.mjs';
 import WeekNav from '@/components/WeekNav';
 import { togglePresence, changeGuests, chooseDinner, castVote, lockWeek, unlockWeek } from './actions';
@@ -16,6 +17,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
   const lock = getLock(week);
   const votedOut = days.filter((d) => d.votedOut).length;
   const today = todayOslo();
+  const rated = ratingsFor(days.filter((d) => d.recipe && d.date <= today).map((d) => d.recipe!.id), user.id);
   const members = listMembers();
   const noMembers = members.length === 0;
   const meId = members.find((m) => m.userId === user.id)?.id ?? null;
@@ -92,7 +94,11 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
                   </div>
                 )}
               </div>
-              <Votes d={d} locked={!!lock} />
+              {d.date <= today ? (
+                <p className="rating-line small">Hvordan var den? <StarRating recipeId={d.recipe.id} mine={rated.get(d.recipe.id)?.mine ?? 0} compact /></p>
+              ) : (
+                <Votes d={d} locked={!!lock} />
+              )}
               {d.votedOut && !lock && admin && (
                 <Link href={`/ukeplan/velg?dato=${d.date}`} className="button button-quiet pick-dinner">Velg ny middag</Link>
               )}
