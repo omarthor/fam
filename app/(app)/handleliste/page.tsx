@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { requireUser } from '@/lib/session';
-import { listOwnItems, planItems, getLock, getWeek, shoppingByZone } from '@/lib/data';
+import { listOwnItems, planItems, getLock, getWeek, shoppingByZone, targetWeek } from '@/lib/data';
 import ZoneSelect from '@/components/ZoneSelect';
 import { ZONES } from '@/lib/zones.mjs';
 import { lockWeek } from '../ukeplan/actions';
-import { resolveWeek } from '@/lib/plan.mjs';
+import { resolveWeek, isoWeekNumber } from '@/lib/plan.mjs';
 import WeekNav from '@/components/WeekNav';
 import CheckRow from '@/components/CheckRow';
 import AddItemForm from '@/components/AddItemForm';
@@ -18,7 +18,8 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const week = resolveWeek(sp.uke);
   const editZones = sp.avdeling === '1';
-  const own = listOwnItems();
+  const own = listOwnItems(week);
+  const addTo = targetWeek(week);
   const fromPlan = planItems(week);
   const toBuy = fromPlan.filter((i) => i.state !== 'have');
   toBuy.sort((a, b) => Number(a.state === 'checked') - Number(b.state === 'checked'));
@@ -37,7 +38,8 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
       </div>
       <p className="muted small">{left === 0 ? 'Alt er handlet.' : `${left} varer igjen.`} Listen oppdateres av seg selv.</p>
 
-      <AddItemForm />
+      <AddItemForm week={addTo} note={addTo === week ? `Legges på listen for uke ${isoWeekNumber(week)}.`
+        : `Uke ${isoWeekNumber(week)} er handlet, så nye varer går på uke ${isoWeekNumber(addTo)}.`} />
 
       <WeekNav week={week} base="/handleliste" />
       <p className="muted small zone-toggle">

@@ -44,8 +44,12 @@ export function planItems(week: string): PlanItem[] {
   return shopping.planItems(getDb(), week) as unknown as PlanItem[];
 }
 
-export function listOwnItems(): OwnItem[] {
-  return shopping.listOwnItems(getDb()) as unknown as OwnItem[];
+export function listOwnItems(week?: string): OwnItem[] {
+  return shopping.listOwnItems(getDb(), week ?? null) as unknown as OwnItem[];
+}
+
+export function targetWeek(week?: string): string {
+  return shopping.targetWeek(getDb(), week ?? null);
 }
 
 export function listStaples(): Staple[] {

@@ -13,7 +13,8 @@ export type AddFormState = { error: string | null; at?: number };
 export async function addItem(_prev: AddFormState, fd: FormData): Promise<AddFormState> {
   const user = await requireUser();
   try {
-    shopping.addItem(getDb(), { name: String(fd.get('name') ?? ''), amount: String(fd.get('amount') ?? ''), userId: user.id });
+    const week = String(fd.get('week') ?? '') || null;
+    shopping.addItem(getDb(), { name: String(fd.get('name') ?? ''), amount: String(fd.get('amount') ?? ''), userId: user.id, week });
   } catch (err) {
     if (err instanceof ValidationError) return { error: err.message };
     throw err;
