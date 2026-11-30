@@ -29,7 +29,8 @@ export default function ImportForm({ action }: { action: Action }) {
   }
 
   const r = state.results;
-  const imported = r?.filter((x) => x.outcome === 'imported') ?? [];
+  const count = (o: string) => r?.filter((x) => x.outcome === o).length ?? 0;
+  const done = (o: string) => o === 'imported' || o === 'updated';
   return (
     <>
       <form action={formAction} className="card">
@@ -38,7 +39,7 @@ export default function ImportForm({ action }: { action: Action }) {
         <input id="folder" name="files" type="file" multiple onChange={onPick}
           {...({ webkitdirectory: '', directory: '' } as Record<string, string>)} />
         <label htmlFor="loose">Eller velg filer</label>
-        <p className="hint">.md-filene, og bildene om du vil ha dem med.</p>
+        <p className="hint">.md-filene og bildene, og eventuelt en omdøpingsliste (omdoeping.md).</p>
         <input id="loose" name="files" type="file" multiple accept=".md,text/markdown,image/jpeg,image/png,image/webp" onChange={onPick} />
         {summary && <p className={tooBig ? 'error' : 'muted small'}>{summary}{tooBig && ' Det er for mye på én gang. Del det opp.'}</p>}
         {state.error && <p className="error" role="alert">{state.error}</p>}
@@ -48,19 +49,20 @@ export default function ImportForm({ action }: { action: Action }) {
       {r && (
         <section className="card" aria-live="polite">
           <h2>
-            {imported.length} importert
-            {r.length - imported.length > 0 && `, ${r.length - imported.length} hoppet over`}
+            {[count('imported') && `${count('imported')} nye`, count('updated') && `${count('updated')} oppdatert`,
+              count('error') && `${count('error')} med feil`].filter(Boolean).join(', ') || 'Ingenting importert'}
           </h2>
           <ul className="import-results">
             {r.map((x) => (
               <li key={x.file}>
-                {x.outcome === 'imported' && x.id ? <Link href={`/oppskrifter/${x.id}`}>{x.title}</Link> : <strong>{x.title || x.file}</strong>}
+                {done(x.outcome) && x.id ? <Link href={`/oppskrifter/${x.id}`}>{x.title}</Link> : <strong>{x.title || x.file}</strong>}
                 <div className="muted small">
-                  {x.outcome === 'imported' && (x.status === 'draft' ? 'Importert som utkast' : 'Importert')}
-                  {x.outcome === 'imported' && (x.image ? ', med bilde' : ', uten bilde')}
-                  {x.outcome === 'skipped' && 'Hoppet over: finnes allerede'}
+                  {x.outcome === 'imported' && 'Ny'}
+                  {x.outcome === 'updated' && 'Oppdatert'}
+                  {done(x.outcome) && (x.status === 'draft' ? ', utkast' : '')}
+                  {done(x.outcome) && (x.image ? ', med bilde' : ', uten bilde')}
                   {x.outcome === 'error' && <span className="error">Feil: {x.message}</span>}
-                  {x.outcome === 'imported' && x.message && ` (${x.message})`}
+                  {done(x.outcome) && x.message && ` (${x.message})`}
                 </div>
               </li>
             ))}

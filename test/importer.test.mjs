@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { openDb } from '../lib/db.mjs';
 import { migrate } from '../lib/migrations.mjs';
 import { getRecipe, createRecipe } from '../lib/recipes.mjs';
-import { parseFrontMatter, parseRecipeFile, importRecipes } from '../lib/importer.mjs';
+import { parseFrontMatter, parseRecipeFile, importRecipes, parseRenameTable } from '../lib/importer.mjs';
 import { parseIngredientLines, ingredientsToText } from '../lib/ingredients.mjs';
 
 const BULGOGI = `---
@@ -78,26 +78,58 @@ test('ingredient sections round-trip through the edit text', () => {
   assert.equal(parseIngredientLines('2 dl fløte:')[0].section, null);
 });
 
-test('import creates recipes with images, skips duplicates by title, reports missing images', () => {
+test('import creates recipes, updates existing ones by file, rename list or title, and keeps id and photo', () => {
   const db = fresh();
-  createRecipe(db, { title: 'Fredagstaco' });
-  const taco = BULGOGI.replace('Kremet bulgogi-bolle', 'FREDAGSTACO');
-  const noImg = BULGOGI.replace('Kremet bulgogi-bolle', 'Uten bilde').replace(/image: .*/, 'image:');
-  const missing = BULGOGI.replace('Kremet bulgogi-bolle', 'Mangler bilde').replace('kremet-bulgogi-bolle.jpg', 'borte.jpg');
-  const saved = [];
-  const res = importRecipes(db,
-    [{ name: 'a.md', text: BULGOGI }, { name: 'b.md', text: taco }, { name: 'c.md', text: noImg },
-      { name: 'd.md', text: missing }, { name: 'e.md', text: BULGOGI }, { name: 'f.md', text: '---\ntitle:\n---\n' }],
-    new Map([['kremet-bulgogi-bolle.jpg', Buffer.from([0xff, 0xd8, 0xff])]]),
-    { userId: null, saveImage: (b) => { saved.push(b); return 'f'.repeat(32) + '.jpg'; } });
-  assert.deepEqual(res.map((r) => r.outcome), ['imported', 'skipped', 'imported', 'imported', 'skipped', 'error']);
-  assert.equal(res[0].image, true);
-  assert.equal(res[2].image, false);
-  assert.match(res[3].message, /borte\.jpg/);
-  assert.equal(saved.length, 1);
-  const r = getRecipe(db, res[0].id);
-  assert.equal(r.status, 'draft');
-  assert.equal(r.image, 'f'.repeat(32) + '.jpg');
-  assert.equal(r.sourceNote, 'Instagram, ukjent konto. Originaltittel: "Beef Bowl".');
-  assert.equal(r.ingredients[2].section, 'Til servering');
+  const jpg = Buffer.from([0xff, 0xd8, 0xff]);
+  let n = 0;
+  const saveImage = () => `${String(++n).repeat(32).slice(0, 32)}.jpg`;
+  const imgs = new Map([['kremet-bulgogi-bolle.jpg', jpg], ['ny-biff.jpg', jpg]]);
+
+  // first import, like the live app had before import keys existed
+  const old = createRecipe(db, { title: 'Kremet bulgogi-bolle', ingredientsText: '1 kg biff' }, { image: '9'.repeat(32) + '.jpg' });
+  const res1 = importRecipes(db, [
+    { name: 'kremet-bulgogi-bolle.md', text: BULGOGI },
+    { name: 'uten-bilde.md', text: BULGOGI.replace('Kremet bulgogi-bolle', 'Uten bilde').replace(/image: .*/, 'image:') },
+    { name: 'mangler.md', text: BULGOGI.replace('Kremet bulgogi-bolle', 'Mangler bilde').replace('kremet-bulgogi-bolle.jpg', 'borte.jpg') },
+    { name: 'tom.md', text: '---\ntitle:\n---\n' },
+  ], imgs, { saveImage });
+  assert.deepEqual(res1.map((r) => r.outcome), ['updated', 'imported', 'imported', 'error']);
+  assert.equal(res1[0].id, Number(old));
+  assert.equal(getRecipe(db, old).image, '9'.repeat(32) + '.jpg', 'existing photo kept');
+  assert.equal(getRecipe(db, old).ingredients[0].name, 'biffstrimler', 'text replaced');
+  assert.match(res1[2].message, /borte\.jpg/);
+
+  // rewritten and renamed file + rename list: same recipe is updated, plan rows keep pointing at it
+  const renamed = BULGOGI.replace('Kremet bulgogi-bolle', 'Koreansk biffbolle').replace('kremet-bulgogi-bolle.jpg', 'ny-biff.jpg');
+  const table = '# Omdøpte\n\n| Gammel tittel | Ny tittel | Fil | Bilde |\n|---|---|---|---|\n| Kremet bulgogi-bolle | Koreansk biffbolle | recipes/koreansk-biffbolle.md | ja |\n';
+  // the old file name is gone; without the list the renamed file would be a new recipe
+  const res2 = importRecipes(db, [{ name: 'omdoeping.md', text: table }, { name: 'koreansk-biffbolle.md', text: renamed }], imgs, { saveImage });
+  assert.equal(res2.length, 1);
+  assert.equal(res2[0].outcome, 'updated');
+  assert.equal(res2[0].id, Number(old));
+  assert.match(res2[0].message, /Het før «Kremet bulgogi-bolle»/);
+  assert.equal(getRecipe(db, old).title, 'Koreansk biffbolle');
+
+  // next time the file name alone finds it, even with a new title and no list
+  const res3 = importRecipes(db, [{ name: 'koreansk-biffbolle.md', text: renamed.replace('Koreansk biffbolle', 'Biffbolle') }], imgs, { saveImage });
+  assert.deepEqual([res3[0].outcome, res3[0].id], ['updated', Number(old)]);
+
+  // a recipe without a photo gets the file's photo on update
+  const noPhoto = res1[1].id;
+  const res4 = importRecipes(db, [{ name: 'uten-bilde.md', text: BULGOGI.replace('Kremet bulgogi-bolle', 'Uten bilde') }], imgs, { saveImage });
+  assert.equal(res4[0].id, noPhoto);
+  assert.ok(getRecipe(db, noPhoto).image);
+
+  // a title already owned by another file is not taken over
+  const res5 = importRecipes(db, [{ name: 'annen-fil.md', text: BULGOGI.replace('Kremet bulgogi-bolle', 'Uten bilde') }], imgs, { saveImage });
+  assert.equal(res5[0].outcome, 'imported');
+  assert.equal(db.prepare('SELECT count(*) AS n FROM recipes').get().n, 4);
+});
+
+test('rename list parsing', () => {
+  const m = parseRenameTable('| Gammel tittel | Ny tittel | Fil |\n|---|---|---|\n| A | B | recipes/b-fil.md |\n');
+  assert.equal(m.get('slug:b-fil'), 'A');
+  assert.equal(m.get('title:b'), 'A');
+  assert.equal(parseRenameTable('| x | y |\n|---|---|\n| 1 | 2 |'), null);
+  assert.equal(parseRenameTable('ingen tabell'), null);
 });
