@@ -70,6 +70,7 @@ export default async function RecipesPage({ searchParams }: { searchParams: Prom
           {recipes.map((r) => <RecipeCard key={r.id} r={r} />)}
         </div>
       )}
+      <p className="muted small center"><Link href="/oppskrifter/importer">Importer oppskrifter fra filer</Link></p>
     </>
   );
 }

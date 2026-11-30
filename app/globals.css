@@ -113,3 +113,10 @@ main.app { max-width: 40rem; padding: 0.75rem 1rem calc(var(--nav-h) + 2rem + en
 .parsed summary { color: var(--accent); cursor: pointer; }
 .parsed ul { margin: 0.4rem 0 0; padding-left: 1rem; }
 .danger summary { color: var(--danger); font-weight: 600; cursor: pointer; }
+.ing-section { margin: 0.9rem 0 0.1rem; font-size: 0.95rem; color: var(--muted); }
+.checklist li:first-child .ing-section { margin-top: 0.25rem; }
+.notes { white-space: pre-line; margin: 0; }
+.import-results { list-style: none; padding: 0; margin: 0; }
+.import-results li { padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+.import-results li:last-child { border-bottom: 0; }
+.center { text-align: center; margin-top: 1.5rem; }

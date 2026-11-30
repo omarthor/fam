@@ -21,12 +21,14 @@ function readInput(fd: FormData) {
     sourceUrl: str('sourceUrl'),
     sourceKind: str('sourceKind') || 'manual',
     status: fd.get('draft') ? 'draft' : 'ready',
+    notes: str('notes'),
+    sourceNote: str('sourceNote'),
   };
 }
 
 function echo(fd: FormData): Record<string, string> {
   const v: Record<string, string> = {};
-  for (const k of ['title', 'description', 'servings', 'prepMinutes', 'ingredientsText', 'steps', 'newTags', 'sourceUrl', 'sourceKind']) {
+  for (const k of ['title', 'description', 'servings', 'prepMinutes', 'ingredientsText', 'steps', 'newTags', 'sourceUrl', 'sourceKind', 'notes', 'sourceNote']) {
     v[k] = String(fd.get(k) ?? '');
   }
   v.tags = fd.getAll('tags').map(String).join(',');

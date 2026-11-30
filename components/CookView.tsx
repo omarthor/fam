@@ -58,8 +58,10 @@ export default function CookView({ ingredients, steps, baseServings }:
           <ul className="checklist">
             {ingredients.map((ing, i) => {
               const f = formatIngredient(ing, factor);
+              const heading = ing.section && ing.section !== ingredients[i - 1]?.section ? ing.section : null;
               return (
                 <li key={i}>
+                  {heading && <h3 className="ing-section">{heading}</h3>}
                   <button type="button" className={gotIng.has(i) ? 'done' : ''} aria-pressed={gotIng.has(i)} onClick={() => setGotIng((s) => toggle(s, i))}>
                     <span className="amount">{f.amount}</span> <span>{f.name}</span>
                   </button>

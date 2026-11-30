@@ -38,6 +38,13 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
       )}
       {r.description && <p className="description">{r.description}</p>}
       <CookView ingredients={r.ingredients} steps={r.steps} baseServings={r.servings} />
+      {r.notes && (
+        <section className="card">
+          <h2>Notater</h2>
+          <p className="notes">{r.notes}</p>
+        </section>
+      )}
+      {r.sourceNote && <p className="muted small">Kilde: {r.sourceNote}</p>}
     </article>
   );
 }
