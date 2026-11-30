@@ -59,7 +59,7 @@ export type PlanDay = {
 export type WeekLock = { lockedAt: string; lockedBy: string | null };
 
 export type PlanItem = { key: string; name: string; amount: string; recipes: string[]; state: 'checked' | 'have' | null };
-export type OwnItem = { id: number; name: string; amount: string; stapleId: number | null; checkedAt: string | null; checked: boolean; addedBy: string | null };
+export type OwnItem = { id: number; name: string; amount: string; week: string; stapleId: number | null; checkedAt: string | null; checked: boolean; addedBy: string | null };
 export type StapleCategory = 'mat' | 'hygiene' | 'vask' | 'annet';
 export type Staple = { id: number; name: string; category: StapleCategory; essential: boolean; buyOnSale: boolean; onList: boolean };
 

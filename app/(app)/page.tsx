@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { requireUser } from '@/lib/session';
-import { countRecipes, getWeek, getLock, listOwnItems, planItems, listMembers, ratingsFor } from '@/lib/data';
+import { countRecipes, getWeek, getLock, listOwnItems, planItems, listMembers, ratingsFor, targetWeek } from '@/lib/data';
 import StarRating from '@/components/StarRating';
 import { todayOslo, weekStart, addDays, shortDate, isoWeekNumber } from '@/lib/plan.mjs';
 import AddItemForm from '@/components/AddItemForm';
@@ -18,7 +18,8 @@ export default async function Dashboard() {
   const eating = meId != null && !!todayPlan.people.find((p) => p.memberId === meId)?.home;
 
   const lock = getLock(week);
-  const own = listOwnItems().filter((i) => !i.checked).length;
+  const addTo = targetWeek(week);
+  const own = listOwnItems(addTo).filter((i) => !i.checked).length;
   const planLeft = planItems(week).filter((i) => !i.state).length;
   const next = addDays(week, 7);
   const nextLock = lock ? getLock(next) : null;
@@ -95,8 +96,9 @@ export default async function Dashboard() {
               <Link href={`/handleliste?uke=${next}`}>{nextLock ? '🔒 handlet' : nextLeft === 0 ? 'ingen middager ennå' : `${nextLeft} varer fra middagene`}</Link>
             </p>
           )}
-          <p><strong>Egne varer:</strong> {own === 0 ? 'ingen' : `${own} på listen`} <span className="muted small">(låses aldri, legg til når som helst)</span></p>
-          <AddItemForm />
+          <p><strong>Egne varer uke {isoWeekNumber(addTo)}:</strong> {own === 0 ? 'ingen' : `${own} på listen`}</p>
+          <AddItemForm week={addTo} note={addTo === week ? `Legges på listen for denne uka (uke ${isoWeekNumber(week)}).`
+            : `Denne uka er handlet, så nye varer går på uke ${isoWeekNumber(addTo)}.`} />
         </div>
       </section>
 
