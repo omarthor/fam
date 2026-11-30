@@ -1,6 +1,6 @@
 'use client';
 import { useActionState, useMemo, useRef, useState } from 'react';
-import { parseIngredientLines, formatIngredient } from '@/lib/ingredients.mjs';
+import { parseIngredientLines, formatIngredient, ingredientsToText } from '@/lib/ingredients.mjs';
 import { SOURCE_LABELS, type Recipe, type SourceKind } from '@/lib/types';
 import type { FormState } from '@/app/(app)/oppskrifter/actions';
 
@@ -40,11 +40,13 @@ export default function RecipeForm({ action, recipe, allTags, submitLabel }:
     description: v?.description ?? recipe?.description ?? '',
     servings: v?.servings ?? String(recipe?.servings ?? 4),
     prepMinutes: v?.prepMinutes ?? (recipe?.prepMinutes != null ? String(recipe.prepMinutes) : ''),
-    ingredientsText: v?.ingredientsText ?? recipe?.ingredients.map((i) => i.raw).join('\n') ?? '',
+    ingredientsText: v?.ingredientsText ?? (recipe ? ingredientsToText(recipe.ingredients) : ''),
     steps: v?.steps ?? recipe?.steps.join('\n') ?? '',
     tags: v ? v.tags.split(',').filter(Boolean) : recipe?.tags ?? [],
     newTags: v?.newTags ?? '',
     sourceUrl: v?.sourceUrl ?? recipe?.sourceUrl ?? '',
+    notes: v?.notes ?? recipe?.notes ?? '',
+    sourceNote: v?.sourceNote ?? recipe?.sourceNote ?? '',
     sourceKind: (v?.sourceKind ?? recipe?.sourceKind ?? 'manual') as SourceKind,
     draft: v ? v.draft === '1' : recipe?.status === 'draft',
   };
@@ -106,7 +108,7 @@ export default function RecipeForm({ action, recipe, allTags, submitLabel }:
       </div>
 
       <label htmlFor="ingredientsText">Ingredienser</label>
-      <p className="hint">Én per linje, f.eks. «400 g kjøttdeig», «½ ts salt» eller «salt og pepper».</p>
+      <p className="hint">Én per linje, f.eks. «400 g kjøttdeig», «½ ts salt» eller «salt og pepper». En linje som slutter med kolon, f.eks. «Saus:», blir en overskrift.</p>
       <textarea id="ingredientsText" name="ingredientsText" rows={8} defaultValue={initial.ingredientsText}
         onChange={(e) => setIngText(e.currentTarget.value)} placeholder={'400 g kjøttdeig\n1 pk tacokrydder\n1 boks mais'} />
       {parsed.length > 0 && (
@@ -124,6 +126,10 @@ export default function RecipeForm({ action, recipe, allTags, submitLabel }:
       <label htmlFor="steps">Fremgangsmåte</label>
       <p className="hint">Ett steg per linje.</p>
       <textarea id="steps" name="steps" rows={8} defaultValue={initial.steps} />
+
+      <label htmlFor="notes">Notater</label>
+      <p className="hint">Tips, bytter og hva dere har endret.</p>
+      <textarea id="notes" name="notes" rows={4} defaultValue={initial.notes} />
 
       <fieldset>
         <legend>Tagger</legend>
@@ -149,6 +155,10 @@ export default function RecipeForm({ action, recipe, allTags, submitLabel }:
         <div>
           <label htmlFor="sourceUrl">Lenke til kilden</label>
           <input id="sourceUrl" name="sourceUrl" type="url" inputMode="url" defaultValue={initial.sourceUrl} placeholder="https://" />
+        </div>
+        <div>
+          <label htmlFor="sourceNote">Om kilden</label>
+          <input id="sourceNote" name="sourceNote" defaultValue={initial.sourceNote} placeholder="F.eks. konto, kokebok eller «mormors»" />
         </div>
       </div>
 
