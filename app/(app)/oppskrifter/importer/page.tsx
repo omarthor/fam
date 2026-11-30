@@ -12,8 +12,9 @@ export default async function ImportPage() {
       <p className="back"><Link href="/oppskrifter">← Oppskrifter</Link></p>
       <h1>Importer oppskrifter</h1>
       <p className="muted">
-        Leser oppskriftsfiler (.md) laget fra skjermbilder. Oppskrifter med samme tittel som en dere
-        allerede har, hoppes over, så det er trygt å importere samme mappe flere ganger. Utkast forblir utkast.
+        Leser oppskriftsfiler (.md) laget fra skjermbilder. Finnes oppskriften fra før, blir den oppdatert med
+        teksten i filen. Den beholder bildet sitt og plassen i ukeplanen. Det er trygt å importere samme mappe flere ganger.
+        Har oppskrifter fått nytt navn, ta med omdøpingslisten (omdoeping.md), så finner appen de gamle.
       </p>
       <ImportForm action={importRecipesAction} />
     </>

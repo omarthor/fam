@@ -5,7 +5,7 @@ import { importRecipes } from '@/lib/importer.mjs';
 import { saveImage, deleteImage } from '@/lib/images.mjs';
 
 export type ImportResult = {
-  file: string; title?: string; id?: number; outcome: 'imported' | 'skipped' | 'error';
+  file: string; title?: string; id?: number; outcome: 'imported' | 'updated' | 'error';
   status?: string; image?: boolean; message?: string;
 };
 export type ImportState = { results: ImportResult[] | null; error?: string };
