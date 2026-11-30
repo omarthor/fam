@@ -1,0 +1,175 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { openDb } from '../lib/db.mjs';
+import { migrate, migrations } from '../lib/migrations.mjs';
+import { createUser } from '../lib/auth.mjs';
+import { createRecipe } from '../lib/recipes.mjs';
+import {
+  weekStart, addDays, isoWeekNumber, resolveWeek, isDate, todayOslo, weekLabel,
+  listMembers, addMember, updateMember, getWeek, setDinner, setGuests, togglePresence,
+} from '../lib/plan.mjs';
+import {
+  planItems, setPlanMark, itemKey, cleanName, listOwnItems, addItem, toggleItem, deleteItem,
+  listStaples, addStaple, toggleStapleFlag, addStapleToList, deleteStaple,
+} from '../lib/shopping.mjs';
+
+function fresh() {
+  const db = openDb(':memory:');
+  migrate(db);
+  return db;
+}
+
+test('date helpers', () => {
+  assert.equal(weekStart('2026-11-30'), '2026-11-30'); // Monday
+  assert.equal(weekStart('2026-12-06'), '2026-11-30'); // Sunday
+  assert.equal(weekStart('2026-12-07'), '2026-12-07');
+  assert.equal(addDays('2026-12-30', 3), '2027-01-02');
+  assert.equal(isoWeekNumber('2026-11-30'), 49);
+  assert.equal(isoWeekNumber('2027-01-01'), 53); // 2026 has 53 ISO weeks
+  assert.equal(isoWeekNumber('2027-01-04'), 1);
+  assert.ok(isDate('2026-02-28'));
+  assert.ok(!isDate('2026-02-30'));
+  assert.ok(!isDate('x'));
+  assert.equal(resolveWeek('2026-12-03'), '2026-11-30');
+  assert.equal(resolveWeek('nonsense', new Date('2026-12-02T12:00:00Z')), '2026-11-30');
+  // 23:30 UTC on Sunday is already Monday in Oslo.
+  assert.equal(todayOslo(new Date('2026-12-06T23:30:00Z')), '2026-12-07');
+  assert.equal(weekLabel('2026-11-30'), 'Uke 49 · 30. nov – 6. des');
+});
+
+test('members are seeded from logins that exist when the migration runs', () => {
+  const db = openDb(':memory:');
+  // Simulate the live DB: migrations 1-3 applied and logins created before migration 4.
+  db.exec('CREATE TABLE schema_migrations (id INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT)');
+  for (const m of migrations.filter((x) => x.id < 4)) {
+    db.exec(m.sql);
+    db.prepare('INSERT INTO schema_migrations (id, name) VALUES (?, ?)').run(m.id, m.name);
+  }
+  createUser(db, { email: 'o@example.com', name: 'Omar', role: 'admin', password: 'longenough1' });
+  createUser(db, { email: 'r@example.com', name: 'Rakel', password: 'longenough1' });
+  migrate(db);
+  assert.deepEqual(listMembers(db).map((m) => [m.name, m.userId, m.homeByDefault]), [['Omar', 1, true], ['Rakel', 2, true]]);
+
+  // A member added later links to a login with the same name.
+  createUser(db, { email: 'g@example.com', name: 'Gabriel', password: 'longenough1' });
+  addMember(db, { name: 'Gabriel', homeByDefault: false });
+  assert.equal(listMembers(db).find((m) => m.name === 'Gabriel').userId, 3);
+});
+
+test('headcount follows defaults, toggles and guests', () => {
+  const db = fresh();
+  const omar = addMember(db, { name: 'Omar' });
+  addMember(db, { name: 'Rakel' });
+  addMember(db, { name: 'Emilia' });
+  const gabriel = addMember(db, { name: 'Gabriel', homeByDefault: false });
+  assert.throws(() => addMember(db, { name: 'omar' }), /finnes allerede/);
+
+  let week = getWeek(db, '2026-11-30');
+  assert.equal(week.length, 7);
+  assert.equal(week[0].dayName, 'Mandag');
+  assert.equal(week[0].servings, 3);
+
+  assert.equal(togglePresence(db, '2026-12-04', gabriel), true);
+  setGuests(db, '2026-12-04', 2);
+  assert.equal(togglePresence(db, '2026-12-05', omar), false);
+  week = getWeek(db, '2026-11-30');
+  assert.equal(week[4].servings, 6);
+  assert.equal(week[5].servings, 2);
+
+  // Toggling back to the default removes the override row.
+  togglePresence(db, '2026-12-05', omar);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM plan_presence').get().n, 1);
+
+  // Making Gabriel live at home changes every day without an override.
+  updateMember(db, gabriel, { homeByDefault: true });
+  assert.equal(getWeek(db, '2026-11-30')[0].servings, 4);
+  updateMember(db, gabriel, { active: false });
+  assert.equal(getWeek(db, '2026-11-30')[0].servings, 3);
+  assert.equal(listMembers(db, { includeInactive: true }).length, 4);
+  assert.throws(() => setGuests(db, '2026-12-04', -1));
+});
+
+test('shopping list merges and scales the week\'s dinners', () => {
+  const db = fresh();
+  addMember(db, { name: 'A' });
+  addMember(db, { name: 'B' });
+  const taco = createRecipe(db, { title: 'Taco', servings: '4', ingredientsText: '400 g kjøttdeig\n1 pk tacokrydder\n1 løk, finhakket\nSalt' });
+  const lasagne = createRecipe(db, { title: 'Lasagne', servings: '2', ingredientsText: '0,5 kg kjøttdeig\n2 dl fløte\n2 stk løk (gul)' });
+  setDinner(db, '2026-11-30', taco);
+  setDinner(db, '2026-12-01', lasagne);
+  setGuests(db, '2026-12-01', 2); // 4 people, lasagne doubles
+
+  const items = planItems(db, '2026-11-30');
+  const by = Object.fromEntries(items.map((i) => [i.name, i]));
+  // taco: 400 g * 2/4 = 200 g; lasagne: 500 g * 4/2 = 1000 g
+  assert.equal(by['Kjøttdeig'].amount, '1,2 kg');
+  assert.deepEqual(by['Kjøttdeig'].recipes, ['Taco', 'Lasagne']);
+  assert.equal(by['Fløte'].amount, '4 dl');
+  assert.equal(by['Løk'].amount, '5'); // ½ from taco + 4 stk from lasagne, rounded up to whole onions
+  assert.equal(by['Tacokrydder'].amount, '1 pk'); // ½ pk rounds up to a whole pack
+  assert.equal(by['Salt'].amount, '');
+
+  setPlanMark(db, '2026-11-30', itemKey('salt', null), 'have');
+  setPlanMark(db, '2026-11-30', itemKey('kjøttdeig', 'kg'), 'checked');
+  const again = Object.fromEntries(planItems(db, '2026-11-30').map((i) => [i.name, i]));
+  assert.equal(again['Salt'].state, 'have');
+  assert.equal(again['Kjøttdeig'].state, 'checked');
+  setPlanMark(db, '2026-11-30', itemKey('salt', null), null);
+  assert.equal(planItems(db, '2026-11-30').find((i) => i.name === 'Salt').state, null);
+  assert.throws(() => setPlanMark(db, '2026-11-30', 'x|', 'bogus'));
+
+  // Nobody home: no ingredients for that day.
+  setDinner(db, '2026-12-01', null);
+  assert.equal(planItems(db, '2026-11-30').find((i) => i.name === 'Fløte'), undefined);
+  assert.deepEqual(planItems(db, '2026-12-07'), []);
+});
+
+test('cleanName drops preparation notes', () => {
+  assert.equal(cleanName('løk, finhakket'), 'løk');
+  assert.equal(cleanName('paprika (rød)'), 'paprika');
+  assert.equal(itemKey('Hvitløk', 'kg'), itemKey('hvitløk', 'g'));
+});
+
+test('own items, staples and one-tap add', () => {
+  const db = fresh();
+  const user = Number(createUser(db, { email: 'r@example.com', name: 'Rakel', password: 'longenough1' }));
+  const staples = listStaples(db);
+  assert.ok(staples.length > 10, 'seeded');
+  const melk = staples.find((s) => s.name === 'Melk');
+  assert.ok(melk.essential);
+
+  const id = addStapleToList(db, melk.id, user);
+  assert.equal(addStapleToList(db, melk.id, user), id, 'no duplicate while it is on the list');
+  assert.equal(addItem(db, { name: 'melk' }), id, 'typed by hand also matches');
+  assert.ok(listStaples(db).find((s) => s.id === melk.id).onList);
+
+  const bananer = addItem(db, { name: 'bananer', amount: '1 klase', userId: user });
+  let list = listOwnItems(db);
+  assert.deepEqual(list.map((i) => i.name), ['Melk', 'Bananer']);
+  assert.equal(list[1].addedBy, 'Rakel');
+
+  toggleItem(db, id, user);
+  list = listOwnItems(db);
+  assert.deepEqual(list.map((i) => [i.name, i.checked]), [['Bananer', false], ['Melk', true]]);
+  assert.ok(!listStaples(db).find((s) => s.id === melk.id).onList);
+  // Once bought, adding again creates a new row.
+  assert.notEqual(addStapleToList(db, melk.id), id);
+
+  deleteItem(db, bananer);
+  assert.ok(!listOwnItems(db).some((i) => i.name === 'Bananer'));
+  // Checked items fall off the list after 12 hours.
+  db.prepare("UPDATE shopping_items SET checked_at = datetime('now','-13 hours') WHERE id = ?").run(id);
+  assert.ok(!listOwnItems(db).some((i) => i.id === id));
+
+  const sjampo = addStaple(db, { name: 'barbergel', category: 'hygiene' });
+  assert.throws(() => addStaple(db, { name: 'Barbergel' }), /finnes allerede/);
+  assert.throws(() => addStaple(db, { name: 'x', category: 'nope' }));
+  toggleStapleFlag(db, sjampo, 'essential');
+  toggleStapleFlag(db, sjampo, 'buyOnSale');
+  const s = listStaples(db).find((x) => x.id === sjampo);
+  assert.equal(s.name, 'Barbergel');
+  assert.ok(s.essential && s.buyOnSale);
+  assert.throws(() => toggleStapleFlag(db, sjampo, 'name'));
+  deleteStaple(db, sjampo);
+  assert.ok(!listStaples(db).some((x) => x.id === sjampo));
+});

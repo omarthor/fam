@@ -1,19 +1,94 @@
 import Link from 'next/link';
 import { requireUser } from '@/lib/session';
+import { getWeek, listMembers } from '@/lib/data';
+import { resolveWeek, todayOslo, shortDate } from '@/lib/plan.mjs';
+import WeekNav from '@/components/WeekNav';
+import { togglePresence, changeGuests, chooseDinner } from './actions';
 
 export const dynamic = 'force-dynamic';
 
-export default async function Page() {
+export default async function PlanPage({ searchParams }: { searchParams: Promise<{ uke?: string }> }) {
   await requireUser();
+  const week = resolveWeek((await searchParams).uke);
+  const days = getWeek(week);
+  const today = todayOslo();
+  const noMembers = listMembers().length === 0;
+  const planned = days.filter((d) => d.recipe).length;
+
   return (
     <>
-      <h1>Ukeplan</h1>
-      <div className="card">
-        <p><span className="badge">Kommer snart</span></p>
-        <p>Her kommer ukens middager og snacks, tilpasset hvem som er hjemme hver dag.</p>
-        <p className="muted">Først bygger vi opp oppskriftsamlingen, for det er den alt annet henter fra.</p>
-        <Link href="/oppskrifter" className="button">Til oppskriftene</Link>
+      <div className="page-head">
+        <h1>Ukeplan</h1>
+        <Link href={`/handleliste?uke=${week}`} className="button button-small button-quiet">Handleliste</Link>
       </div>
+      <WeekNav week={week} base="/ukeplan" />
+
+      {noMembers && (
+        <div className="card">
+          <p>Legg inn familien først, så vet planen hvor mange porsjoner det skal lages.</p>
+          <Link href="/ukeplan/familie" className="button">Legg inn familien</Link>
+        </div>
+      )}
+
+      <p className="muted small">{planned} av 7 middager valgt. Trykk på navnene for å endre hvem som er hjemme.</p>
+
+      {days.map((d) => (
+        <section key={d.date} id={d.date} className={d.date === today ? 'card day today' : 'card day'}>
+          <div className="day-head">
+            <div>
+              <strong>{d.dayName}</strong> <span className="muted small">{shortDate(d.date)}</span>
+              {d.date === today && <span className="badge badge-inline">I dag</span>}
+            </div>
+            <span className={d.servings ? 'portions' : 'portions none'}>
+              {d.servings ? `${d.servings} porsjoner` : 'Ingen hjemme'}
+            </span>
+          </div>
+
+          {d.recipe ? (
+            <div className="dinner">
+              <Link href={`/oppskrifter/${d.recipe.id}`} className="dinner-link">
+                {d.recipe.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={`/api/images/${d.recipe.image}`} alt="" loading="lazy" />
+                ) : (
+                  <div className="thumb-placeholder" aria-hidden="true">{d.recipe.title.charAt(0).toUpperCase()}</div>
+                )}
+                <strong>{d.recipe.title}</strong>
+              </Link>
+              <div className="dinner-actions">
+                <Link href={`/ukeplan/velg?dato=${d.date}`} className="link-button">Bytt</Link>
+                <form action={chooseDinner.bind(null, d.date, null)}>
+                  <button type="submit" className="link-button">Fjern</button>
+                </form>
+              </div>
+            </div>
+          ) : (
+            <Link href={`/ukeplan/velg?dato=${d.date}`} className="button button-quiet pick-dinner">+ Velg middag</Link>
+          )}
+
+          <div className="presence">
+            {d.people.map((p) => (
+              <form key={p.memberId} action={togglePresence.bind(null, d.date, p.memberId)}>
+                <button type="submit" className={p.home ? 'chip on' : 'chip off'} aria-pressed={p.home}
+                  title={p.home ? `${p.name} er hjemme` : `${p.name} er borte`}>
+                  {p.name}
+                </button>
+              </form>
+            ))}
+            <div className="guests">
+              <form action={changeGuests.bind(null, d.date, d.guests - 1)}>
+                <button type="submit" className="mini" disabled={d.guests === 0} aria-label="Én gjest mindre">−</button>
+              </form>
+              <span className="small">{d.guests ? `${d.guests} gjest${d.guests > 1 ? 'er' : ''}` : 'Gjester'}</span>
+              <form action={changeGuests.bind(null, d.date, d.guests + 1)}>
+                <button type="submit" className="mini" aria-label="Én gjest til">+</button>
+              </form>
+            </div>
+          </div>
+        </section>
+      ))}
+
+      <p className="muted small center"><Link href="/ukeplan/familie">Familien og hvem som bor hjemme</Link></p>
     </>
   );
 }
