@@ -39,3 +39,19 @@ export const SOURCE_LABELS: Record<SourceKind, string> = {
   web: 'Nettside',
   photo: 'Fra bilde',
 };
+
+export type Member = { id: number; name: string; userId: number | null; homeByDefault: boolean; active: boolean; email: string | null; role: 'admin' | 'member' | null };
+
+export type PlanDay = {
+  date: string;
+  dayName: string;
+  recipe: { id: number; title: string; servings: number; image: string | null } | null;
+  guests: number;
+  people: { memberId: number; name: string; home: boolean }[];
+  servings: number;
+};
+
+export type PlanItem = { key: string; name: string; amount: string; recipes: string[]; state: 'checked' | 'have' | null };
+export type OwnItem = { id: number; name: string; amount: string; stapleId: number | null; checkedAt: string | null; checked: boolean; addedBy: string | null };
+export type StapleCategory = 'mat' | 'hygiene' | 'vask' | 'annet';
+export type Staple = { id: number; name: string; category: StapleCategory; essential: boolean; buyOnSale: boolean; onList: boolean };

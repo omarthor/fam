@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
+import { canEditRecipe } from '@/lib/auth.mjs';
 import { requireUser } from '@/lib/session';
 import { getRecipe, listTags } from '@/lib/data';
 import RecipeForm from '@/components/RecipeForm';
@@ -8,9 +9,10 @@ import { updateRecipeAction, deleteRecipeAction } from '../../actions';
 export const dynamic = 'force-dynamic';
 
 export default async function EditRecipePage({ params }: { params: Promise<{ id: string }> }) {
-  await requireUser();
+  const user = await requireUser();
   const r = getRecipe(Number((await params).id));
   if (!r) notFound();
+  if (!canEditRecipe(user, r.createdBy)) redirect(`/oppskrifter/${r.id}`);
   return (
     <>
       <p className="back"><Link href={`/oppskrifter/${r.id}`}>← Tilbake</Link></p>

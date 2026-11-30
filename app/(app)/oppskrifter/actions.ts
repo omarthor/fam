@@ -1,7 +1,8 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { getDb } from '@/lib/db.mjs';
-import { requireUser } from '@/lib/session';
+import { requireUser, type User } from '@/lib/session';
+import { canEditRecipe } from '@/lib/auth.mjs';
 import { createRecipe, updateRecipe, deleteRecipe, ValidationError } from '@/lib/recipes.mjs';
 import { saveImage, deleteImage } from '@/lib/images.mjs';
 
@@ -63,8 +64,16 @@ export async function createRecipeAction(_prev: FormState, fd: FormData): Promis
   redirect(`/oppskrifter/${id}`);
 }
 
+function mayEdit(user: User, id: number) {
+  const row = getDb().prepare('SELECT created_by AS createdBy FROM recipes WHERE id = ?').get(id) as { createdBy: number | null } | undefined;
+  return !!row && canEditRecipe(user, row.createdBy);
+}
+
+const NOT_ALLOWED = 'Bare den som la inn oppskriften, eller en admin, kan endre den.';
+
 export async function updateRecipeAction(id: number, _prev: FormState, fd: FormData): Promise<FormState> {
-  await requireUser();
+  const user = await requireUser();
+  if (!mayEdit(user, id)) return { error: NOT_ALLOWED, values: echo(fd) };
   let image: string | null = null;
   try {
     image = await storeUpload(fd);
@@ -79,7 +88,8 @@ export async function updateRecipeAction(id: number, _prev: FormState, fd: FormD
 }
 
 export async function deleteRecipeAction(id: number) {
-  await requireUser();
+  const user = await requireUser();
+  if (!mayEdit(user, id)) throw new Error(NOT_ALLOWED);
   for (const name of deleteRecipe(getDb(), id)) deleteImage(name);
   redirect('/oppskrifter');
 }
