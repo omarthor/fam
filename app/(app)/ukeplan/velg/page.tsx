@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/session';
-import { listRecipes, getLock, getWeek } from '@/lib/data';
+import { listRecipes, getLock, getWeek, similarRecipes } from '@/lib/data';
 import { isDate, weekStart, shortDate, DAY_NAMES } from '@/lib/plan.mjs';
 import { chooseDinner } from '../actions';
 
@@ -13,7 +13,10 @@ export default async function ChooseDinnerPage({ searchParams }: { searchParams:
   const date = sp.dato ?? '';
   if (!isDate(date)) notFound();
   if (getLock(date)) redirect(`/ukeplan?uke=${weekStart(date)}`);
-  const inWeek = new Set(getWeek(weekStart(date)).map((d) => d.recipe?.id).filter(Boolean));
+  const week = getWeek(weekStart(date));
+  const inWeek = new Set(week.map((d) => d.recipe?.id).filter((id): id is number => !!id));
+  const current = week.find((d) => d.date === date)?.recipe ?? null;
+  const similar = current && !(sp.q ?? '').trim() ? similarRecipes(current.id, [...inWeek]) : [];
   const q = (sp.q ?? '').trim();
   const recipes = listRecipes({ q, tags: q ? [] : ['middag'] });
   const fallback = !q && recipes.length === 0 ? listRecipes({}) : [];
@@ -29,6 +32,32 @@ export default async function ChooseDinnerPage({ searchParams }: { searchParams:
         <input type="search" name="q" defaultValue={q} placeholder="Søk i oppskriftene" aria-label="Søk" enterKeyHint="search" />
         <button type="submit" className="button-small">Søk</button>
       </form>
+      {similar.length > 0 && (
+        <section>
+          <h2>Lignende som {current!.title}</h2>
+          <ul className="pick-list">
+            {similar.map((r) => (
+              <li key={r.id}>
+                <form action={chooseDinner.bind(null, date, r.id)}>
+                  <button type="submit" className="recipe-card pick">
+                    {r.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={`/api/images/${r.image}`} alt="" loading="lazy" />
+                    ) : (
+                      <div className="thumb-placeholder" aria-hidden="true">{r.title.charAt(0).toUpperCase()}</div>
+                    )}
+                    <span className="recipe-card-body">
+                      <strong>{r.title}</strong>
+                      <span className="muted small">{r.prepMinutes ? `${r.prepMinutes} min · ` : ''}Felles: {r.reasons.join(', ') || 'tid'}</span>
+                    </span>
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+          <h2>Alle middager</h2>
+        </section>
+      )}
       {!q && recipes.length > 0 && <p className="muted small">Viser oppskrifter merket «middag». Søk for å se alle.</p>}
 
       {shown.length === 0 ? (
