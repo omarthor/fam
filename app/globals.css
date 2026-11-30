@@ -217,3 +217,7 @@ main.app { max-width: 40rem; padding: 0.75rem 1rem calc(var(--nav-h) + 2rem + en
 .me-toggle { margin-top: 0.5rem; }
 .me-toggle button { padding: 0.2rem 0; color: var(--accent); }
 .me-toggle button.me-off { color: var(--danger); }
+.tag-check { list-style: none; padding: 0.25rem 1rem; }
+.tag-check li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.6rem 0; border-bottom: 1px solid var(--border); }
+.tag-check li:last-child { border-bottom: 0; }
+.tag-check a { color: var(--fg); text-decoration: none; }
