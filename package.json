@@ -10,19 +10,17 @@
     "dev": "next dev -H 127.0.0.1 -p 3003",
     "build": "next build",
     "start": "next start -H 127.0.0.1 -p 3003",
-    "test": "node --test \"test/**/*.test.mjs\"",
-    "migrate": "node scripts/migrate.mjs",
-    "db:backup": "node scripts/backup-db.mjs",
-    "user:add": "node scripts/add-user.mjs"
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.mjs\"",
+    "migrate": "node --disable-warning=ExperimentalWarning scripts/migrate.mjs",
+    "db:backup": "node --disable-warning=ExperimentalWarning scripts/backup-db.mjs",
+    "user:add": "node --disable-warning=ExperimentalWarning scripts/add-user.mjs"
   },
   "dependencies": {
-    "better-sqlite3": "13.2.0",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@types/better-sqlite3": "9.6.0",
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "typescript": "7.0.2"

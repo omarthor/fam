@@ -7,7 +7,7 @@ export type User = { id: number; email: string; name: string; role: 'admin' | 'm
 
 export async function currentUser(): Promise<User | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
-  return userForSession(getDb(), token) as User | null;
+  return userForSession(getDb(), token) as unknown as User | null;
 }
 
 export async function requireUser(): Promise<User> {

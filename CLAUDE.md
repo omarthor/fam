@@ -32,6 +32,9 @@ Full server setup and steps: `docs/PLAN.md`.
     GitHub secrets use the `FAM_` prefix only.
 11. Never set `NODE_ENV=production` in fam's shell profile: it makes `npm ci` skip devDependencies.
 12. Every migration must be safe to run on a live DB; deploy backs up the DB first. Never edit an applied migration.
+13. No npm packages with native code (node-gyp). The server has no compiler (`make`), and npm 11
+    builds any package that ships a `binding.gyp`. SQLite comes from Node's built-in `node:sqlite`.
+    Check `hasInstallScript` in package-lock.json before adding a dependency.
 
 ## Scripts the deploy relies on
 

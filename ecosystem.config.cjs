@@ -7,6 +7,7 @@ module.exports = {
       cwd: '/home/fam/fam',
       script: 'node_modules/next/dist/bin/next',
       args: 'start -H 127.0.0.1 -p 3003',
+      node_args: '--disable-warning=ExperimentalWarning', // node:sqlite warns on load in Node 24
       exec_mode: 'fork',
       instances: 1,
       env: {

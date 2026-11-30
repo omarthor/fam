@@ -41,7 +41,7 @@ GitHub push to main
 | Port | 3003 on 127.0.0.1 (confirmed free 2026-11-30) |
 | PM2 name | `fam`, `max_memory_restart: 400M` |
 | Node | 24.21.0 via nvm (`.nvmrc`), same as TRT |
-| Framework (proposed) | Next.js (TypeScript) + SQLite (better-sqlite3 + a migration tool) |
+| Framework (proposed) | Next.js (TypeScript) + SQLite via Node's built-in `node:sqlite` (no native npm modules, so no compiler on the server) |
 | Login | Required. Accounts created by an admin (`npm run user:add`), password login (scrypt), random session tokens stored hashed in SQLite, 10 failed attempts per 15 min locks that email |
 | GitHub secrets | `FAM_SSH_HOST`, `FAM_SSH_KEY`, `FAM_SSH_FINGERPRINT` |
 
