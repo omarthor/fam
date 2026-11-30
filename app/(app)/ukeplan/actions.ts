@@ -49,3 +49,38 @@ export async function updateMember(id: number, change: { homeByDefault?: boolean
   plan.updateMember(getDb(), id, change);
   revalidatePath('/ukeplan');
 }
+
+export type LoginFormState = { error: string | null; ok?: string };
+
+async function requireAdmin() {
+  const user = await requireUser();
+  if (user.role !== 'admin') throw new Error('Bare en admin kan gjøre dette.');
+  return user;
+}
+
+export async function createLogin(memberId: number, _prev: LoginFormState, fd: FormData): Promise<LoginFormState> {
+  await requireAdmin();
+  try {
+    plan.createLoginForMember(getDb(), memberId, {
+      email: String(fd.get('email') ?? ''),
+      password: String(fd.get('password') ?? ''),
+      role: String(fd.get('role') ?? 'member'),
+    });
+  } catch (err) {
+    if (err instanceof ValidationError) return { error: err.message };
+    throw err;
+  }
+  revalidatePath('/ukeplan/familie');
+  return { error: null, ok: 'Innloggingen er laget.' };
+}
+
+export async function resetPassword(memberId: number, _prev: LoginFormState, fd: FormData): Promise<LoginFormState> {
+  await requireAdmin();
+  try {
+    plan.resetMemberPassword(getDb(), memberId, String(fd.get('password') ?? ''));
+  } catch (err) {
+    if (err instanceof ValidationError) return { error: err.message };
+    throw err;
+  }
+  return { error: null, ok: 'Nytt passord er satt. Personen er logget ut overalt.' };
+}

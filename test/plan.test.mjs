@@ -173,3 +173,32 @@ test('own items, staples and one-tap add', () => {
   deleteStaple(db, sjampo);
   assert.ok(!listStaples(db).some((x) => x.id === sjampo));
 });
+
+test('admin gives a member a login and resets the password', async () => {
+  const { login, userForSession, canEditRecipe } = await import('../lib/auth.mjs');
+  const { createLoginForMember, resetMemberPassword } = await import('../lib/plan.mjs');
+  const db = fresh();
+  const emilia = addMember(db, { name: 'Emilia' });
+  assert.throws(() => createLoginForMember(db, emilia, { email: 'nope', password: 'longenough1' }), /gyldig e-post/);
+  assert.throws(() => createLoginForMember(db, emilia, { email: 'e@example.com', password: 'short' }), /10 tegn/);
+  const uid = createLoginForMember(db, emilia, { email: 'e@example.com', password: 'longenough1' });
+  const m = listMembers(db)[0];
+  assert.equal(m.userId, uid);
+  assert.equal(m.email, 'e@example.com');
+  assert.equal(m.role, 'member');
+  assert.throws(() => createLoginForMember(db, emilia, { email: 'x@example.com', password: 'longenough1' }), /allerede innlogging/);
+  const other = addMember(db, { name: 'Daniel' });
+  assert.throws(() => createLoginForMember(db, other, { email: 'E@example.com', password: 'longenough1' }), /allerede i bruk/);
+
+  const token = login(db, 'e@example.com', 'longenough1');
+  assert.ok(userForSession(db, token));
+  resetMemberPassword(db, emilia, 'another-password');
+  assert.equal(userForSession(db, token), null, 'old sessions end');
+  assert.ok(login(db, 'e@example.com', 'another-password'));
+  assert.throws(() => resetMemberPassword(db, other, 'longenough1'), /ingen innlogging/);
+
+  assert.ok(canEditRecipe({ id: 1, role: 'admin' }, null));
+  assert.ok(canEditRecipe({ id: 2, role: 'member' }, 2));
+  assert.ok(!canEditRecipe({ id: 2, role: 'member' }, 1));
+  assert.ok(!canEditRecipe({ id: 2, role: 'member' }, null));
+});

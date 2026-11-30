@@ -40,7 +40,7 @@ export const SOURCE_LABELS: Record<SourceKind, string> = {
   photo: 'Fra bilde',
 };
 
-export type Member = { id: number; name: string; userId: number | null; homeByDefault: boolean; active: boolean };
+export type Member = { id: number; name: string; userId: number | null; homeByDefault: boolean; active: boolean; email: string | null; role: 'admin' | 'member' | null };
 
 export type PlanDay = {
   date: string;

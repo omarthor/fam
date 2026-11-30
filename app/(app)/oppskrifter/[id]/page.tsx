@@ -3,12 +3,13 @@ import { notFound } from 'next/navigation';
 import { requireUser } from '@/lib/session';
 import { getRecipe } from '@/lib/data';
 import { SOURCE_LABELS } from '@/lib/types';
+import { canEditRecipe } from '@/lib/auth.mjs';
 import CookView from '@/components/CookView';
 
 export const dynamic = 'force-dynamic';
 
 export default async function RecipePage({ params }: { params: Promise<{ id: string }> }) {
-  await requireUser();
+  const user = await requireUser();
   const r = getRecipe(Number((await params).id));
   if (!r) notFound();
   let host = '';
@@ -23,7 +24,9 @@ export default async function RecipePage({ params }: { params: Promise<{ id: str
       )}
       <div className="page-head">
         <h1>{r.title}</h1>
-        <Link href={`/oppskrifter/${r.id}/rediger`} className="button button-small button-quiet">Rediger</Link>
+        {canEditRecipe(user, r.createdBy) && (
+          <Link href={`/oppskrifter/${r.id}/rediger`} className="button button-small button-quiet">Rediger</Link>
+        )}
       </div>
       <p className="muted small">
         {r.status === 'draft' && <span className="badge">Utkast</span>}
