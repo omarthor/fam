@@ -11,9 +11,9 @@
     "build": "next build",
     "start": "next start -H 127.0.0.1 -p 3003",
     "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.mjs\"",
-    "migrate": "node --disable-warning=ExperimentalWarning scripts/migrate.mjs",
-    "db:backup": "node --disable-warning=ExperimentalWarning scripts/backup-db.mjs",
-    "user:add": "node --disable-warning=ExperimentalWarning scripts/add-user.mjs"
+    "migrate": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/migrate.mjs",
+    "db:backup": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/backup-db.mjs",
+    "user:add": "node --env-file-if-exists=.env --disable-warning=ExperimentalWarning scripts/add-user.mjs"
   },
   "dependencies": {
     "next": "16.4.6",
