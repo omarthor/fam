@@ -15,7 +15,10 @@ export default function CookView({ ingredients, steps, baseServings }:
   const [awake, setAwake] = useState(false);
   const lock = useRef<WakeLock | null>(null);
   const factor = servings / baseServings;
-  const canWake = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
+  // Decided after mount: the server has no navigator, so checking during render made the
+  // server and browser HTML differ (React hydration error #418).
+  const [canWake, setCanWake] = useState(false);
+  useEffect(() => { setCanWake('wakeLock' in navigator); }, []);
 
   const toggle = (set: Set<number>, i: number) => { const n = new Set(set); if (n.has(i)) n.delete(i); else n.add(i); return n; };
 
