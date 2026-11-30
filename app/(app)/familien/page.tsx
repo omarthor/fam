@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { requireUser } from '@/lib/session';
 import { listMembers } from '@/lib/data';
 import MemberForm from '@/components/MemberForm';
-import { CreateLoginForm, ResetPasswordForm } from '@/components/LoginForms';
+import { CreateLoginForm, ResetPasswordForm, RoleForm } from '@/components/LoginForms';
 import { updateMember } from '../ukeplan/actions';
 
 export const dynamic = 'force-dynamic';
@@ -37,6 +37,7 @@ export default async function FamilyPage() {
                 {m.userId ? <>Logger inn med {m.email}{m.role === 'admin' && <span className="badge badge-inline">Admin</span>}</> : 'Ingen innlogging'}
               </div>
               {isAdmin && (m.userId ? <ResetPasswordForm memberId={m.id} /> : <CreateLoginForm memberId={m.id} name={m.name} />)}
+              {isAdmin && m.userId && <RoleForm memberId={m.id} name={m.name} isAdmin={m.role === 'admin'} isMe={m.userId === user.id} />}
             </div>
             {isAdmin && <div className="row-actions">
               <form action={updateMember.bind(null, m.id, { homeByDefault: !m.homeByDefault })}>

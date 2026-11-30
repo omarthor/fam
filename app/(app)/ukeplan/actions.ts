@@ -75,6 +75,18 @@ export async function createLogin(memberId: number, _prev: LoginFormState, fd: F
   return { error: null, ok: 'Innloggingen er laget.' };
 }
 
+export async function setRole(memberId: number, role: 'admin' | 'member', _prev: LoginFormState, fd: FormData): Promise<LoginFormState> {
+  const user = await requireAdmin();
+  try {
+    plan.setMemberRole(getDb(), memberId, role, { actorUserId: user.id, confirmSelf: fd.get('confirm') === '1' });
+  } catch (err) {
+    if (err instanceof ValidationError) return { error: err.message };
+    throw err;
+  }
+  revalidatePath('/familien');
+  return { error: null, ok: role === 'admin' ? 'Er nå admin.' : 'Er nå vanlig bruker.' };
+}
+
 export async function resetPassword(memberId: number, _prev: LoginFormState, fd: FormData): Promise<LoginFormState> {
   await requireAdmin();
   try {
