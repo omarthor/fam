@@ -40,7 +40,7 @@ export default function GenerateForm({ weeks }: { weeks: { value: string; label:
               <div key={w.week} className="report-week">
                 <strong><Link href={`/ukeplan?uke=${w.week}`}>Uke fra {w.week.slice(8)}.{w.week.slice(5, 7)}.</Link></strong>
                 {w.locked ? <span className="muted small"> · låst, ikke endret</span> : (
-                  <span className="muted small"> · {w.filled} foreslått{w.empty ? `, ${w.empty} tomme` : ''}{w.repeats ? `, ${w.repeats} gjentatt innen 10 dager` : ''}</span>
+                  <span className="muted small"> · {w.filled} foreslått{w.empty ? `, ${w.empty} tomme` : ''}{w.repeats ? `, ${w.repeats} gjentatt innen 14 dager (for få oppskrifter)` : ''}</span>
                 )}
                 {w.rules.length > 0 && (
                   <ul>

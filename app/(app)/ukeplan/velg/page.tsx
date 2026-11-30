@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { requireUser } from '@/lib/session';
-import { listRecipes, getLock, getWeek, similarRecipes } from '@/lib/data';
+import { listRecipes, getLock, getWeek, similarRecipes, excludedRecipeIds } from '@/lib/data';
 import { isDate, weekStart, shortDate, DAY_NAMES } from '@/lib/plan.mjs';
 import { chooseDinner } from '../actions';
 
@@ -17,10 +17,12 @@ export default async function ChooseDinnerPage({ searchParams }: { searchParams:
   const week = getWeek(weekStart(date));
   const inWeek = new Set(week.map((d) => d.recipe?.id).filter((id): id is number => !!id));
   const current = week.find((d) => d.date === date)?.recipe ?? null;
-  const similar = current && !(sp.q ?? '').trim() ? similarRecipes(current.id, [...inWeek]) : [];
+  // Low-rated dinners waiting for review, and hidden ones, are not offered.
+  const excluded = excludedRecipeIds();
+  const similar = current && !(sp.q ?? '').trim() ? similarRecipes(current.id, [...inWeek, ...excluded]) : [];
   const q = (sp.q ?? '').trim();
-  const recipes = listRecipes({ q, tags: q ? [] : ['middag'] });
-  const fallback = !q && recipes.length === 0 ? listRecipes({}) : [];
+  const recipes = listRecipes({ q, tags: q ? [] : ['middag'] }).filter((r) => !excluded.has(r.id));
+  const fallback = !q && recipes.length === 0 ? listRecipes({}).filter((r) => !excluded.has(r.id)) : [];
   const shown = recipes.length ? recipes : fallback;
   const dow = (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7;
 

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { requireUser } from '@/lib/session';
-import { countRecipes, getWeek, getLock, listOwnItems, planItems, listMembers, ratingsFor, targetWeek } from '@/lib/data';
+import { countRecipes, getWeek, getLock, listOwnItems, planItems, listMembers, ratingsFor, targetWeek, reviewList } from '@/lib/data';
 import StarRating from '@/components/StarRating';
 import { todayOslo, weekStart, addDays, shortDate, isoWeekNumber } from '@/lib/plan.mjs';
 import AddItemForm from '@/components/AddItemForm';
@@ -15,6 +15,7 @@ export default async function Dashboard() {
   const days = getWeek(week, user.id);
   const todayPlan = days.find((d) => d.date === today)!;
   const members = listMembers();
+  const toReview = user.role === 'admin' ? reviewList().pending.length : 0;
   const meId = members.find((m) => m.userId === user.id)?.id ?? null;
   const eating = meId != null && !!todayPlan.people.find((p) => p.memberId === meId)?.home;
 
@@ -124,6 +125,12 @@ export default async function Dashboard() {
             <strong>★ Favoritter</strong>
             <span className="muted small">Hvem liker hva</span>
           </Link>
+          {toReview > 0 && (
+            <Link href="/oppskrifter/vurdering" className="tile">
+              <strong>⚠ Til vurdering ({toReview})</strong>
+              <span className="muted small">Middager med lave stjerner</span>
+            </Link>
+          )}
         </div>
       )}
     </>

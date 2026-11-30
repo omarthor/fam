@@ -7,6 +7,7 @@ import * as suggest from './suggest.mjs';
 import * as planner from './planner.mjs';
 import * as zones from './zones.mjs';
 import * as ratings from './ratings.mjs';
+import * as review from './review.mjs';
 import type { Recipe, RecipeSummary, TagCount, Member, PlanDay, PlanItem, OwnItem, Staple, WeekLock, PlanRule, ShopEntry, RatingInfo, Favourites } from './types';
 
 export function getRecipe(id: number): Recipe | null {
@@ -103,4 +104,18 @@ export function ratingsFor(recipeIds: number[], userId: number): Map<number, Rat
 
 export function favourites(): Favourites {
   return ratings.favourites(getDb()) as Favourites;
+}
+
+export type ReviewRecipe = { id: number; title: string; image: string | null; avg: number; count: number };
+export function reviewList(): { pending: ReviewRecipe[]; kept: ReviewRecipe[]; hidden: ReviewRecipe[] } {
+  return review.reviewList(getDb()) as { pending: ReviewRecipe[]; kept: ReviewRecipe[]; hidden: ReviewRecipe[] };
+}
+export function excludedRecipeIds(): Set<number> {
+  return review.excludedIds(getDb()) as Set<number>;
+}
+export function hiddenRecipeIds(): Set<number> {
+  return review.hiddenIds(getDb()) as Set<number>;
+}
+export function lowRatingMode(): 'lt3' | 'le3' {
+  return review.lowRatingMode(getDb()) as 'lt3' | 'le3';
 }

@@ -306,3 +306,14 @@ button, a, summary, label { touch-action: manipulation; -webkit-tap-highlight-co
   label.check input[type="checkbox"] { width: 1.35rem; height: 1.35rem; flex: none; margin: 0; }
   p.center > a, p.small > a, p > a:only-child { display: inline-block; padding: 0.65rem 0; }
 }
+
+/* Recipes to review */
+.review-setting { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.review-setting label { margin: 0; flex-basis: 100%; }
+.review-setting select { flex: 1 1 12rem; width: auto; }
+.review-list { list-style: none; padding: 0.25rem 1rem; }
+.review-row { padding: 0.6rem 0; border-bottom: 1px solid var(--border); }
+.review-row:last-child { border-bottom: 0; }
+.review-row a { color: var(--fg); text-decoration: none; }
+.review-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; margin-top: 0.25rem; }
+.review-actions details { flex-basis: 100%; }
