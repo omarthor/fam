@@ -71,7 +71,7 @@ export async function createLogin(memberId: number, _prev: LoginFormState, fd: F
     if (err instanceof ValidationError) return { error: err.message };
     throw err;
   }
-  revalidatePath('/ukeplan/familie');
+  revalidatePath('/familien');
   return { error: null, ok: 'Innloggingen er laget.' };
 }
 

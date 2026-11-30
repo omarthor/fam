@@ -35,7 +35,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
       {noMembers && (
         <div className="card">
           <p>Legg inn familien først, så vet planen hvor mange porsjoner det skal lages.</p>
-          <Link href="/ukeplan/familie" className="button">Legg inn familien</Link>
+          <Link href="/familien" className="button">Legg inn familien</Link>
         </div>
       )}
 
@@ -150,7 +150,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
         </form>
       )}
 
-      <p className="muted small center"><Link href="/ukeplan/familie">Familien og hvem som bor hjemme</Link></p>
+      <p className="muted small center"><Link href="/familien">Familien og hvem som bor hjemme</Link></p>
     </>
   );
 }
