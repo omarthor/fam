@@ -276,3 +276,33 @@ main.app { max-width: 40rem; padding: 0.75rem 1rem calc(var(--nav-h) + 2rem + en
 .fav-list li:last-child { border-bottom: 0; }
 .fav-list a { color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
 .fav-stars { flex: none; color: #e0a100; white-space: nowrap; }
+
+/* Phones: no sideways scrolling, long Norwegian words wrap, and everything you tap is at least
+   44 px tall (Apple and Android guidance). Desktop with a mouse keeps the compact sizes. */
+html { -webkit-text-size-adjust: 100%; }
+h1, h2, h3, p, li, .card, .recipe-card, .chip { overflow-wrap: break-word; }
+h1, h2, h3 { overflow-wrap: anywhere; }
+input, select, textarea { min-width: 0; max-width: 100%; }
+/* iOS gives date fields a fixed native width that ignores width: 100%. */
+input[type="date"] { -webkit-appearance: none; appearance: none; display: block; min-height: 2.9rem; }
+.row > * { min-width: 0; }
+.row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.zone-select { font-size: 1rem; }
+button, a, summary, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+@media (pointer: coarse) {
+  .brand, .topbar .link-button { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  .link-button, .back a, .planner-link a, a.small { display: inline-flex; align-items: center; min-height: 2.75rem; }
+  .link-button { padding-left: 0.5rem; padding-right: 0.5rem; }
+  .chip, .sale, .row-have { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; }
+  .chips { gap: 0.5rem; }
+  .row-x { min-width: 2.75rem; min-height: 2.75rem; }
+  summary { padding: 0.65rem 0; }
+  .star-btn { width: 2.75rem; height: 2.75rem; }
+  .stars.compact .star-btn { width: 2.25rem; height: 2.75rem; font-size: 1.2rem; }
+  .button-small { min-height: 2.75rem; }
+  .mini { width: 2.75rem; height: 2.75rem; }
+  .vote { min-height: 2.75rem; }
+  label.check { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; }
+  label.check input[type="checkbox"] { width: 1.35rem; height: 1.35rem; flex: none; margin: 0; }
+  p.center > a, p.small > a, p > a:only-child { display: inline-block; padding: 0.65rem 0; }
+}
