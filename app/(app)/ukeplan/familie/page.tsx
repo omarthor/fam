@@ -38,19 +38,19 @@ export default async function FamilyPage() {
               </div>
               {isAdmin && (m.userId ? <ResetPasswordForm memberId={m.id} /> : <CreateLoginForm memberId={m.id} name={m.name} />)}
             </div>
-            <div className="row-actions">
+            {isAdmin && <div className="row-actions">
               <form action={updateMember.bind(null, m.id, { homeByDefault: !m.homeByDefault })}>
                 <button type="submit" className="link-button">{m.homeByDefault ? 'Flyttet ut' : 'Bor hjemme'}</button>
               </form>
               <form action={updateMember.bind(null, m.id, { active: false })}>
                 <button type="submit" className="link-button">Fjern</button>
               </form>
-            </div>
+            </div>}
           </li>
         ))}
       </ul>
-      <MemberForm />
-      {removed.length > 0 && (
+      {isAdmin && <MemberForm />}
+      {isAdmin && removed.length > 0 && (
         <section>
           <h2>Fjernet</h2>
           <ul className="card member-list">

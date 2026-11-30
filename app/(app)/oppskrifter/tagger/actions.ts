@@ -1,17 +1,17 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { getDb, transaction } from '@/lib/db.mjs';
-import { requireUser } from '@/lib/session';
+import { requireAdmin } from '@/lib/session';
 import { addTags, tagSuggestions } from '@/lib/suggest.mjs';
 
 export async function acceptTags(recipeId: number, tags: string[]) {
-  await requireUser();
+  await requireAdmin();
   addTags(getDb(), recipeId, tags);
   revalidatePath('/oppskrifter');
 }
 
 export async function acceptAll() {
-  await requireUser();
+  await requireAdmin();
   const db = getDb();
   transaction(db, () => { for (const s of tagSuggestions(db)) addTags(db, s.id, s.suggested); });
   revalidatePath('/oppskrifter');

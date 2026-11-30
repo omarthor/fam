@@ -14,7 +14,7 @@ import { toggleItem, deleteItem, markPlanItem, toggleMerged } from './actions';
 export const dynamic = 'force-dynamic';
 
 export default async function ShoppingPage({ searchParams }: { searchParams: Promise<{ uke?: string; avdeling?: string }> }) {
-  await requireUser();
+  const user = await requireUser();
   const sp = await searchParams;
   const week = resolveWeek(sp.uke);
   const editZones = sp.avdeling === '1';
@@ -107,7 +107,7 @@ export default async function ShoppingPage({ searchParams }: { searchParams: Pro
         {votedOut > 0 && !lock && (
           <p className="error small">{votedOut === 1 ? 'Én middag er stemt ut' : `${votedOut} middager er stemt ut`} og står ikke på listen. <Link href={`/ukeplan?uke=${week}`}>Velg ny</Link></p>
         )}
-        {fromPlan.length > 0 && (lock ? (
+        {fromPlan.length > 0 && (lock || user.role !== 'admin' ? lock && (
           <p className="muted small">🔒 Uka er låst{lock.lockedBy ? ` av ${lock.lockedBy}` : ''}.</p>
         ) : (
           <form action={lockWeek.bind(null, week)} className="lock-form">

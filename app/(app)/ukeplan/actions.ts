@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getDb } from '@/lib/db.mjs';
-import { requireUser } from '@/lib/session';
+import { requireUser, requireAdmin } from '@/lib/session';
 import { ValidationError } from '@/lib/recipes.mjs';
 import * as plan from '@/lib/plan.mjs';
 
@@ -12,16 +12,22 @@ function fail(err: unknown): never {
 }
 
 export async function chooseDinner(date: string, recipeId: number | null) {
-  const user = await requireUser();
+  const user = await requireAdmin();
   try { plan.setDinner(getDb(), date, recipeId, user.id); } catch (err) { fail(err); }
   revalidatePath('/ukeplan');
   redirect(`/ukeplan?uke=${plan.weekStart(date)}#${date}`);
 }
 
+// Anyone can mark themselves in or out; only an admin can change someone else.
 export async function togglePresence(date: string, memberId: number) {
-  await requireUser();
+  const user = await requireUser();
+  if (user.role !== 'admin') {
+    const me = getDb().prepare('SELECT id FROM members WHERE user_id = ?').get(user.id) as { id: number } | undefined;
+    if (me?.id !== memberId) throw new Error('Du kan bare melde deg selv av eller på.');
+  }
   try { plan.togglePresence(getDb(), date, memberId); } catch (err) { fail(err); }
   revalidatePath('/ukeplan');
+  revalidatePath('/');
 }
 
 export async function changeGuests(date: string, guests: number) {
@@ -33,7 +39,7 @@ export async function changeGuests(date: string, guests: number) {
 export type MemberFormState = { error: string | null };
 
 export async function addMember(_prev: MemberFormState, fd: FormData): Promise<MemberFormState> {
-  await requireUser();
+  await requireAdmin();
   try {
     plan.addMember(getDb(), { name: String(fd.get('name') ?? ''), homeByDefault: fd.get('home') === '1' });
   } catch (err) {
@@ -45,18 +51,13 @@ export async function addMember(_prev: MemberFormState, fd: FormData): Promise<M
 }
 
 export async function updateMember(id: number, change: { homeByDefault?: boolean; active?: boolean }) {
-  await requireUser();
+  await requireAdmin();
   plan.updateMember(getDb(), id, change);
   revalidatePath('/ukeplan');
 }
 
 export type LoginFormState = { error: string | null; ok?: string };
 
-async function requireAdmin() {
-  const user = await requireUser();
-  if (user.role !== 'admin') throw new Error('Bare en admin kan gjøre dette.');
-  return user;
-}
 
 export async function createLogin(memberId: number, _prev: LoginFormState, fd: FormData): Promise<LoginFormState> {
   await requireAdmin();
@@ -93,7 +94,7 @@ export async function castVote(date: string, value: number) {
 }
 
 export async function lockWeek(week: string) {
-  const user = await requireUser();
+  const user = await requireAdmin();
   plan.lockWeek(getDb(), week, user.id);
   revalidatePath('/ukeplan');
   revalidatePath('/handleliste');

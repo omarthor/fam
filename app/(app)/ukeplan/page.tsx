@@ -10,6 +10,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function PlanPage({ searchParams }: { searchParams: Promise<{ uke?: string }> }) {
   const user = await requireUser();
+  const admin = user.role === 'admin';
   const week = resolveWeek((await searchParams).uke);
   const days = getWeek(week, user.id);
   const lock = getLock(week);
@@ -27,7 +28,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
         <Link href={`/handleliste?uke=${week}`} className="button button-small button-quiet">Handleliste</Link>
       </div>
       <WeekNav week={week} base="/ukeplan" />
-      <p className="planner-link"><Link href="/ukeplan/planlegg">✨ Foreslå middager og regler</Link></p>
+      {admin && <p className="planner-link"><Link href="/ukeplan/planlegg">✨ Foreslå middager og regler</Link></p>}
 
       {noMembers && (
         <div className="card">
@@ -47,7 +48,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
         </div>
       ) : (
         <p className="muted small">
-          {planned} av 7 middager valgt. Grønt navn = spiser middag. Trykk på et navn for å endre. 👎 fra minst to, og flere 👎 enn 👍, stemmer en middag ut.
+          {planned} av 7 middager valgt. Grønt navn = spiser middag. 👎 fra minst to, og flere 👎 enn 👍, stemmer en middag ut.
         </p>
       )}
       {votedOut > 0 && !lock && (
@@ -82,7 +83,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
                     {d.suggested && !d.votedOut && <span className="badge badge-suggested">Forslag</span>}
                   </span>
                 </Link>
-                {!lock && (
+                {!lock && admin && (
                   <div className="dinner-actions">
                     <Link href={`/ukeplan/velg?dato=${d.date}`} className="link-button">Bytt</Link>
                     <form action={chooseDinner.bind(null, d.date, null)}>
@@ -92,12 +93,12 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
                 )}
               </div>
               <Votes d={d} locked={!!lock} />
-              {d.votedOut && !lock && (
+              {d.votedOut && !lock && admin && (
                 <Link href={`/ukeplan/velg?dato=${d.date}`} className="button button-quiet pick-dinner">Velg ny middag</Link>
               )}
             </>
-          ) : lock ? (
-            <p className="muted small">Ingen middag planlagt.</p>
+          ) : lock || !admin ? (
+            <p className="muted small">Ingen middag planlagt ennå.</p>
           ) : (
             <Link href={`/ukeplan/velg?dato=${d.date}`} className="button button-quiet pick-dinner">+ Velg middag</Link>
           )}
@@ -113,13 +114,15 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
             );
           })()}
           <div className="presence">
-            {d.people.map((p) => (
+            {d.people.map((p) => admin || p.memberId === meId ? (
               <form key={p.memberId} action={togglePresence.bind(null, d.date, p.memberId)}>
                 <button type="submit" className={p.home ? 'chip on' : 'chip off'} aria-pressed={p.home}
                   title={p.home ? `${p.name} spiser middag` : `${p.name} spiser ikke`}>
                   {p.name}
                 </button>
               </form>
+            ) : (
+              <span key={p.memberId} className={p.home ? 'chip on static' : 'chip off static'}>{p.name}</span>
             ))}
             <div className="guests">
               <form action={changeGuests.bind(null, d.date, d.guests - 1)}>
@@ -134,7 +137,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
         </section>
       ))}
 
-      {!lock && planned > 0 && (
+      {!lock && planned > 0 && admin && (
         <form action={lockWeek.bind(null, week)} className="lock-form">
           <button type="submit" className="button-quiet">🔒 Handlet – lås uka</button>
           <p className="muted small">Når det er handlet, låses middagene så ingen stemmer dem ut etterpå.</p>

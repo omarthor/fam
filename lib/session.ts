@@ -15,3 +15,12 @@ export async function requireUser(): Promise<User> {
   if (!user) redirect('/login');
   return user;
 }
+
+// Admins plan: choose and swap dinners, run the planner, set rules, lock weeks, manage the family.
+export async function requireAdmin(): Promise<User> {
+  const user = await requireUser();
+  if (user.role !== 'admin') throw new Error('Bare en admin kan gjøre dette.');
+  return user;
+}
+
+export const isAdmin = (u: User) => u.role === 'admin';

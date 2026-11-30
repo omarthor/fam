@@ -243,3 +243,22 @@ main.app { max-width: 40rem; padding: 0.75rem 1rem calc(var(--nav-h) + 2rem + en
 .zone h2 { margin: 1rem 0 0.35rem; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
 .zone-toggle a { white-space: nowrap; }
 .zone-select { width: auto; max-width: 9rem; margin-right: 0.5rem; padding: 0.35rem; font-size: 0.8rem; }
+
+/* Dashboard */
+.today-card { border-color: var(--accent); }
+.today-card p { margin: 0 0 0.5rem; }
+.today-dinner { display: flex; align-items: center; gap: 0.8rem; color: var(--fg); text-decoration: none; }
+.today-dinner img, .today-dinner .thumb-placeholder { flex: none; width: 4.5rem; height: 4.5rem; border-radius: 10px; object-fit: cover; }
+.today-dinner span { display: flex; flex-direction: column; }
+.today-dinner strong { font-size: 1.15rem; overflow-wrap: anywhere; }
+.week-list { list-style: none; padding: 0.25rem 1rem; }
+.week-list li { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.55rem 0; border-bottom: 1px solid var(--border); }
+.week-list li:last-child { border-bottom: 0; }
+.week-list li.past { opacity: 0.45; }
+.week-list li.now .wl-day { color: var(--accent); font-weight: 700; }
+.wl-day { flex: none; width: 6.5rem; font-weight: 600; white-space: nowrap; }
+.wl-dinner { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.wl-dinner a { color: var(--fg); text-decoration: none; }
+.wl-count { flex: none; }
+.shop-status p { margin: 0 0 0.5rem; }
+.chip.static { cursor: default; }

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { requireUser } from '@/lib/session';
+import { redirect } from 'next/navigation';
 import { listRules, listTags } from '@/lib/data';
 import { addDays, resolveWeek, weekLabel, shortDate } from '@/lib/plan.mjs';
 import RuleForm from '@/components/RuleForm';
@@ -9,7 +10,8 @@ import { deleteRule } from './actions';
 export const dynamic = 'force-dynamic';
 
 export default async function PlannerPage() {
-  await requireUser();
+  const me = await requireUser();
+  if (me.role !== 'admin') redirect('/ukeplan');
   const rules = listRules();
   const tags = listTags().filter((t) => t.count > 0 && t.name !== 'middag').map((t) => t.name);
   const current = resolveWeek(null);
