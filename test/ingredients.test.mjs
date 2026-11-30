@@ -54,5 +54,6 @@ test('scales and formats with Norwegian notation', () => {
   assert.deepEqual(formatIngredient(ing('3 egg'), 0.5), { amount: '1½', name: 'egg' });
   assert.deepEqual(formatIngredient(ing('1,5 dl fløte'), 1.25), { amount: '1,9 dl', name: 'fløte' });
   assert.deepEqual(formatIngredient(ing('2-3 fedd hvitløk'), 2), { amount: '4–6 fedd', name: 'hvitløk' });
+  assert.deepEqual(formatIngredient(ing('2-3 fedd hvitløk'), 1.5), { amount: '3–5 fedd', name: 'hvitløk' });
   assert.deepEqual(formatIngredient(ing('Salt og pepper'), 3), { amount: '', name: 'Salt og pepper' });
 });
